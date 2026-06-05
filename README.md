@@ -330,6 +330,8 @@ App__ResetPasswordBaseUrl=http://127.0.0.1:8080/reset-password
 
 Falha no SMTP cai back para log sem derrubar a API.
 
+**Pós-demo (cadastro de usuários):** fora do modo demonstração, ao cadastrar um novo usuário o sistema deve enviar um e-mail para o endereço informado com link para **definição da senha inicial**. Detalhes em [§12 — Pós-demo: cadastro e definição de senha](#pós-demo-cadastro-de-usuário-e-definição-de-senha).
+
 ### Monitoramento (demo/portfólio)
 
 Logs **somente no console** — sem arquivo, sem serviço externo.
@@ -475,6 +477,13 @@ Registro de decisões e armadilhas encontradas durante o desenvolvimento.
 - **Problema:** Perfil expandido ocupava >50% da sidebar comprimindo a navegação; breakpoint empilhava a sidebar acima do conteúdo, reduzindo área útil.
 - **Regra:** Desktop (≥1024px) com sidebar 260px fixa, nav `flex:1` com scroll próprio e perfil recolhido no rodapé (accordion de recursos fechado por padrão). Tablet/mobile (<1024px) com nav em drawer e perfil em bottom sheet, `body` em `overflow: hidden` enquanto abertos; fechar drawer ao navegar e sheet ao tocar o backdrop. Status do painel sempre em PT-BR.
 - **Arquivos:** `Layout.tsx`, `Layout.module.css`, `DashboardPage.tsx`, `DashboardMetrics.tsx`, `index.css`.
+
+### Pós-demo: cadastro de usuário e definição de senha
+
+- **Contexto:** Na demo, usuários vêm do seed com senha `Demo@123`. Em produção, o administrador cadastra novos usuários pela gestão (Completo).
+- **Regra prevista:** Ao concluir o cadastro de um novo usuário, enviar **e-mail para o endereço cadastrado** com link seguro e temporário para **definir a senha inicial** (mesmo padrão da recuperação de senha: token + página de reset/definição no front).
+- **Requisitos:** SMTP configurado; `App__ResetPasswordBaseUrl` com a URL pública do front; envio somente após persistência bem-sucedida; falha de envio registrada em log, sem senha em texto claro no e-mail.
+- **Status:** Não implementado — requisito documentado para go-live fora da demo.
 
 ---
 
