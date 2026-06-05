@@ -28,7 +28,8 @@
 | CP-011 | 2026-06-05 | Logs console-only + request logging para demo portfólio |
 | CP-012 | 2026-06-05 | Gate push 90% cobertura, testes serviços, check-coverage.ps1 |
 | CP-013 | 2026-06-05 | Correções Vision: SLA contrato, segurança anexos, auth comentários, dashboard/status |
+| CP-014 | 2026-06-05 | Diretriz agentes (handoff Vision→Scotty), meta cobertura 100%, APRENDIZADO.md |
 
 Ver [ENTREGA.md](./ENTREGA.md) para checklist completo.
 
-Protocolo Git: [CHECKPOINTS-PROTOCOLO.md](./CHECKPOINTS-PROTOCOLO.md) — **commit em todo CP; push só com aprovação e cobertura ≥ 90%.**
+Protocolo Git: [CHECKPOINTS-PROTOCOLO.md](./CHECKPOINTS-PROTOCOLO.md) — **commit em todo CP; push com aprovação + piso 90% cobertura; meta 100%.**
