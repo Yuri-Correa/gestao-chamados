@@ -1,0 +1,168 @@
+using GestaoChamados.Application.Dtos;
+using GestaoChamados.Domain.Entities;
+using GestaoChamados.Domain.Enums;
+using GestaoChamados.Domain.Features;
+using GestaoChamados.Infrastructure.Data;
+using GestaoChamados.Infrastructure.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace GestaoChamados.Tests;
+
+public class AuthServiceTests
+{
+    private static AuthService CreateService(AppDbContext db)
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Jwt:Key"] = "gestao-chamados-dev-key-min-32-chars!!",
+                ["Jwt:Issuer"] = "GestaoChamados",
+                ["Jwt:Audience"] = "GestaoChamados"
+            })
+            .Build();
+        return new AuthService(db, config, NullLogger<AuthService>.Instance);
+    }
+
+    [Fact]
+    public async Task LoginAsync_returns_null_for_unknown_email()
+    {
+        await using var db = TestDb.Create();
+        var svc = CreateService(db);
+        var result = await svc.LoginAsync(new LoginRequest("nobody@test.local", "x"));
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task LoginAsync_returns_token_for_valid_user()
+    {
+        await using var db = TestDb.Create();
+        var user = TestDb.AddUser(db, "user@test.local");
+        var svc = CreateService(db);
+        var result = await svc.LoginAsync(new LoginRequest(user.Email, TestDb.Password));
+        Assert.NotNull(result?.Token);
+        Assert.Equal(user.Email, result.User.Email);
+    }
+
+    [Fact]
+    public async Task ResetPasswordAsync_updates_hash_when_token_valid()
+    {
+        await using var db = TestDb.Create();
+        var user = TestDb.AddUser(db, "reset@test.local");
+        var token = "abc123";
+        db.PasswordResetTokens.Add(new PasswordResetToken
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            Token = token,
+            ExpiresAt = DateTime.UtcNow.AddHours(1)
+        });
+        await db.SaveChangesAsync();
+
+        var svc = CreateService(db);
+        var ok = await svc.ResetPasswordAsync(new ResetPasswordRequest(token, "NewPass@456"));
+        Assert.True(ok);
+        await db.Entry(user).ReloadAsync();
+        Assert.True(BCrypt.Net.BCrypt.Verify("NewPass@456", user.PasswordHash));
+    }
+}
+
+public class SlaServiceTests
+{
+    [Fact]
+    public async Task RefreshOverdueFlags_marks_ticket_when_past_sla()
+    {
+        await using var db = TestDb.Create();
+        db.SlaSettings.Add(new SlaSetting { Priority = TicketPriority.High, Hours = 1 });
+        var user = TestDb.AddUser(db, "sla@test.local");
+        var ticket = new Ticket
+        {
+            Id = Guid.NewGuid(),
+            Number = 9001,
+            Title = "SLA test",
+            Description = "x",
+            Category = TicketCategory.General,
+            Priority = TicketPriority.High,
+            Status = TicketStatus.Open,
+            RequesterId = user.Id,
+            OpenedAt = DateTime.UtcNow.AddHours(-5)
+        };
+        db.Tickets.Add(ticket);
+        await db.SaveChangesAsync();
+
+        var svc = new SlaService(db);
+        await svc.RefreshOverdueFlagsAsync([ticket], enabled: true, CancellationToken.None);
+
+        Assert.True(ticket.IsOverdue);
+    }
+
+    [Fact]
+    public async Task RefreshOverdueFlags_skips_when_disabled()
+    {
+        await using var db = TestDb.Create();
+        var user = TestDb.AddUser(db, "sla2@test.local");
+        var ticket = new Ticket
+        {
+            Id = Guid.NewGuid(),
+            Number = 9002,
+            Title = "SLA off",
+            Description = "x",
+            Category = TicketCategory.General,
+            Priority = TicketPriority.High,
+            Status = TicketStatus.Open,
+            RequesterId = user.Id,
+            OpenedAt = DateTime.UtcNow.AddHours(-100)
+        };
+        db.Tickets.Add(ticket);
+        await db.SaveChangesAsync();
+
+        var svc = new SlaService(db);
+        await svc.RefreshOverdueFlagsAsync([ticket], enabled: false, CancellationToken.None);
+
+        Assert.False(ticket.IsOverdue);
+    }
+
+    [Fact]
+    public async Task UpdateSettingsAsync_changes_hours()
+    {
+        await using var db = TestDb.Create();
+        db.SlaSettings.Add(new SlaSetting { Priority = TicketPriority.Low, Hours = 24 });
+        await db.SaveChangesAsync();
+
+        var svc = new SlaService(db);
+        await svc.UpdateSettingsAsync([new(TicketPriority.Low, 12)], CancellationToken.None);
+
+        var row = await db.SlaSettings.FindAsync(TicketPriority.Low);
+        Assert.Equal(12, row!.Hours);
+    }
+}
+
+internal static class TestDb
+{
+    public const string Password = "Test@123";
+
+    public static AppDbContext Create()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options;
+        return new AppDbContext(options);
+    }
+
+    public static User AddUser(AppDbContext db, string email)
+    {
+        var user = new User
+        {
+            Id = Guid.NewGuid(),
+            Name = "Test",
+            Email = email,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(Password),
+            Role = UserRole.Admin,
+            DemoScenario = DemoScenario.Complete
+        };
+        db.Users.Add(user);
+        db.SaveChanges();
+        return user;
+    }
+}

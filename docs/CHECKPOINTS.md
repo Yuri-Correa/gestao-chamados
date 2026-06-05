@@ -9,18 +9,18 @@
 | Sirigueijo | ✅ |
 | JARVIS | ⬜ (spec enxuta implícita) |
 | Edna | ✅ (UI base) |
-| Scotty | 🔄 Fechamento demo |
+| Scotty | ✅ Fechamento demo |
 
 ## Estado atual
 
-**Fase:** Fechamento demonstração (CP-001 em andamento)
+**Fase:** Fechamento demonstração concluído (CP-001 a CP-004)
 
 ## Histórico
 
 | CP | Data | Resumo |
 |----|------|--------|
-| CP-000 | 2026-06-05 | Scaffold monorepo, 9 usuários demo, feature flags |
+| CP-000 | 2026-06-05 | Scaffold monorepo, 9 usuários demo, feature flags, Docker |
 | CP-001 | 2026-06-05 | Reset senha demo (log), CHECKPOINTS |
-| CP-002 | | Chamados: criar, status, filtros UI/API |
-| CP-003 | | Relatórios demo, docs públicos |
-| CP-004 | | Testes integração + COVERAGE |
+| CP-002 | 2026-06-05 | Chamados: criar, status (fechar/cancelar/reabrir), filtros UI/API |
+| CP-003 | 2026-06-05 | Relatório com métricas demo, soft delete usuários, COMO-TESTAR |
+| CP-004 | 2026-06-05 | Testes integração + unitários + COVERAGE.md |
