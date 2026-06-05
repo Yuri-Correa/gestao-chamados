@@ -121,6 +121,15 @@ docker compose logs -f api
 # saída direto no terminal da API
 ```
 
+## Equipe
+
+Mesma equipe do [controle-estoque](https://github.com/Yuri-Correa/controle-estoque). Detalhes em [CONTRIBUTORS.md](./CONTRIBUTORS.md).
+
+| GitHub | Acesso |
+|--------|--------|
+| [@Yuri-Correa](https://github.com/Yuri-Correa) | Admin |
+| [@BILLKATO](https://github.com/BILLKATO) | Write |
+
 ## Licença
 
 Uso interno / projeto demo.
