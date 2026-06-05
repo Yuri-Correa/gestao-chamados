@@ -27,6 +27,7 @@
 | CP-010 | 2026-06-05 | Testes finais, middleware 403, docs/ENTREGA.md |
 | CP-011 | 2026-06-05 | Logs console-only + request logging para demo portfólio |
 | CP-012 | 2026-06-05 | Gate push 90% cobertura, testes serviços, check-coverage.ps1 |
+| CP-013 | 2026-06-05 | Correções Vision: SLA contrato, segurança anexos, auth comentários, dashboard/status |
 
 Ver [ENTREGA.md](./ENTREGA.md) para checklist completo.
 

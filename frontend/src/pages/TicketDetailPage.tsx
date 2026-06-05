@@ -37,7 +37,13 @@ export function TicketDetailPage() {
   })
 
   const canModify =
-    user?.role === 'Admin' || user?.role === 'Attendant' || user?.role === 'Requester'
+    !!ticket &&
+    !!user &&
+    (user.role === 'Admin' ||
+      (user.role === 'Attendant' && (ticket.assigneeId === user.id || ticket.status === 'Open')) ||
+      (user.role === 'Requester' &&
+        ticket.requesterId === user.id &&
+        (ticket.status === 'Open' || ticket.status === 'WaitingClient')))
   const canAssign = user?.role === 'Admin' || user?.role === 'Attendant'
 
   const loadTicket = async () => {

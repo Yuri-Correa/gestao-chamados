@@ -161,11 +161,13 @@ export const api = {
 
   settings: {
     getSla: () => request<SlaSetting[]>('/settings/sla'),
-    updateSla: (settings: SlaSetting[]) =>
-      request<SlaSetting[]>('/settings/sla', {
+    updateSla: async (settings: SlaSetting[]) => {
+      const updated = await request<SlaSetting[] | undefined>('/settings/sla', {
         method: 'PUT',
         body: JSON.stringify(settings),
-      }),
+      })
+      return updated ?? settings
+    },
   },
 
   dashboard: {

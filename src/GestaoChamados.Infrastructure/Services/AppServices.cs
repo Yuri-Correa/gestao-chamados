@@ -363,6 +363,8 @@ public class DashboardService(AppDbContext db, SlaService sla)
         return new DashboardDto(
             tickets.Count,
             tickets.Count(t => t.Status is TicketStatus.Open or TicketStatus.InAnalysis or TicketStatus.InProgress),
+            tickets.Count(t => t.Status == TicketStatus.InAnalysis),
+            tickets.Count(t => t.Status == TicketStatus.InProgress),
             tickets.Count(t => t.Status is TicketStatus.Closed or TicketStatus.Resolved),
             features.SlaOverdue ? tickets.Count(t => t.IsOverdue) : 0,
             tickets.Count(t => t.Status == TicketStatus.WaitingClient),

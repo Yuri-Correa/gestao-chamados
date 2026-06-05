@@ -57,6 +57,8 @@ public record CreateCommentRequest(string Content);
 public record DashboardDto(
     int Total,
     int Open,
+    int InAnalysis,
+    int InProgress,
     int Closed,
     int Overdue,
     int WaitingClient,
@@ -65,6 +67,7 @@ public record DashboardDto(
 
 public record NotificationDto(Guid Id, string Title, string Message, bool IsRead, DateTime CreatedAt, Guid? TicketId);
 public record SlaSettingDto(TicketPriority Priority, int Hours);
+public record SlaSettingUpsertDto(TicketPriority Priority, int? Hours, int? ResponseHours, int? ResolutionHours);
 public record PrivacyPolicyDto(string Content, DateTime UpdatedAt);
 public record ConsentRequest(bool Accepted);
 public record ForgotPasswordRequest(string Email);

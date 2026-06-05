@@ -21,7 +21,8 @@ public class TicketCommentsController(AppDbContext db, TicketService tickets) : 
     {
         var user = HttpContext.GetCurrentUser();
         var features = HttpContext.GetFeatures();
-        if (!await db.Tickets.AnyAsync(t => t.Id == id, ct)) return NotFound();
+        var ticket = await tickets.GetAsync(id, user, features, ct);
+        if (ticket is null) return NotFound();
 
         db.TicketComments.Add(new TicketComment
         {
@@ -143,7 +144,7 @@ public class DashboardStatsController(DashboardService dashboard) : ControllerBa
         return Ok(new
         {
             openTickets = dto.Open,
-            inProgressTickets = dto.Total - dto.Open - dto.Closed,
+            inProgressTickets = dto.InAnalysis + dto.InProgress,
             resolvedThisMonth = dto.Closed,
             overdueTickets = dto.Overdue,
             ticketsByStatus = new Dictionary<string, int>
@@ -167,21 +168,40 @@ public class SettingsSlaController(SlaService sla) : ControllerBase
     {
         HttpContext.EnsureFeature(f => f.SlaConfiguration, "SLA disponível apenas no cenário Completo.");
         var items = await sla.GetSettingsAsync(ct);
-        return Ok(items.Select(s => new
-        {
-            priority = s.Priority.ToString(),
-            responseHours = s.Hours,
-            resolutionHours = s.Hours
-        }));
+        return Ok(items.Select(MapSlaSetting));
     }
 
     [HttpPut]
-    public async Task<IActionResult> Put([FromBody] List<SlaSettingDto> settings, CancellationToken ct)
+    public async Task<ActionResult<object>> Put([FromBody] List<SlaSettingUpsertDto> settings, CancellationToken ct)
     {
         HttpContext.EnsureFeature(f => f.SlaConfiguration, "SLA disponível apenas no cenário Completo.");
-        await sla.UpdateSettingsAsync(settings, ct);
-        return NoContent();
+        if (settings is null || settings.Count == 0)
+            return BadRequest(new { message = "Lista de SLA inválida." });
+
+        var mapped = new List<SlaSettingDto>(settings.Count);
+        foreach (var setting in settings)
+        {
+            if (setting.ResponseHours.HasValue && setting.ResolutionHours.HasValue && setting.ResponseHours != setting.ResolutionHours)
+                return BadRequest(new { message = $"Horas de SLA conflitantes para prioridade {setting.Priority}." });
+
+            var hours = setting.ResponseHours ?? setting.ResolutionHours ?? setting.Hours;
+            if (!hours.HasValue || hours <= 0)
+                return BadRequest(new { message = $"Horas de SLA inválidas para prioridade {setting.Priority}." });
+
+            mapped.Add(new SlaSettingDto(setting.Priority, hours.Value));
+        }
+
+        await sla.UpdateSettingsAsync(mapped, ct);
+        var updated = await sla.GetSettingsAsync(ct);
+        return Ok(updated.Select(MapSlaSetting));
     }
+
+    private static object MapSlaSetting(SlaSettingDto setting) => new
+    {
+        priority = setting.Priority.ToString(),
+        responseHours = setting.Hours,
+        resolutionHours = setting.Hours
+    };
 }
 
 [ApiController]
@@ -219,11 +239,40 @@ public class AttachmentsController(AppDbContext db) : ControllerBase
             return BadRequest(new { message = "Tipo de arquivo não permitido." });
 
         var user = HttpContext.GetCurrentUser();
-        if (!await db.Tickets.AnyAsync(t => t.Id == id, ct)) return NotFound();
+        var ticket = await db.Tickets
+            .Where(t => t.Id == id)
+            .Select(t => new { t.Id, t.RequesterId, t.AssigneeId, t.Status })
+            .FirstOrDefaultAsync(ct);
+        if (ticket is null) return NotFound();
+
+        var canAccess = user.Role switch
+        {
+            UserRole.Admin => true,
+            UserRole.Attendant => ticket.AssigneeId == user.Id || ticket.Status == TicketStatus.Open,
+            UserRole.Requester => ticket.RequesterId == user.Id,
+            _ => false
+        };
+        if (!canAccess) return NotFound();
+
+        var canModify = user.Role switch
+        {
+            UserRole.Admin => true,
+            UserRole.Attendant => ticket.AssigneeId == user.Id || ticket.Status == TicketStatus.Open,
+            UserRole.Requester => ticket.RequesterId == user.Id && ticket.Status is TicketStatus.Open or TicketStatus.WaitingClient,
+            _ => false
+        };
+        if (!canModify) return Forbid();
+
+        var originalFileName = file.FileName;
+        var safeFileName = Path.GetFileName(originalFileName);
+        if (string.IsNullOrWhiteSpace(safeFileName))
+            return BadRequest(new { message = "Nome de arquivo inválido." });
 
         var dir = Path.Combine(Directory.GetCurrentDirectory(), "uploads", id.ToString());
         Directory.CreateDirectory(dir);
-        var path = Path.Combine(dir, file.FileName);
+        var extension = Path.GetExtension(safeFileName);
+        var uniqueFileName = $"{Guid.NewGuid():N}{extension}";
+        var path = Path.Combine(dir, uniqueFileName);
         await using (var stream = System.IO.File.Create(path))
             await file.CopyToAsync(stream, ct);
 
@@ -232,7 +281,7 @@ public class AttachmentsController(AppDbContext db) : ControllerBase
             Id = Guid.NewGuid(),
             TicketId = id,
             UploadedById = user.Id,
-            FileName = file.FileName,
+            FileName = originalFileName,
             ContentType = file.ContentType,
             SizeBytes = file.Length,
             StoragePath = path
