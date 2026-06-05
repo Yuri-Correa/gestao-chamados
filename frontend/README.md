@@ -16,7 +16,7 @@ Proxy dev: `/api` → `http://127.0.0.1:5000` (ver `vite.config.ts`).
 
 ## Personalização visual
 
-1. **Cores e temas** — editar tokens CSS em `src/index.css` (`:root` claro e `[data-theme='dark']`).
+1. **Cores e temas** — editar tokens CSS em `src/index.css` (`:root` claro e `[data-theme='dark']`). Refinamento de contraste (hierarquia page/surface/muted): `docs/UX-THEME-REFINE.md`.
 2. **Tema do usuário** — alternância via botão na topbar (autenticado) ou canto superior direito no login; preferência em `localStorage` (`gc-theme`).
 3. **Logo** — substituir ícone `GC` em `Layout.tsx` / `LoginPage.tsx` ou adicionar arquivos em `public/brand/`.
 4. **Favicon** — trocar `public/favicon.svg`.

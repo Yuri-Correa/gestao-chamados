@@ -453,9 +453,28 @@ Registro de decisões e armadilhas encontradas durante o desenvolvimento.
 
 ### UI: tema claro suave e modo escuro
 
-- **Problema:** Fundo branco puro (`#fff`) causa fadiga; ausência de tema escuro.
-- **Regra:** Tokens em `index.css` — claro com cinza-azulado (`--bg-page`, `--bg-surface`); escuro via `data-theme="dark"`. Toggle na topbar (antes de notificações) e no login (canto superior direito). Persistir em `localStorage`.
+- **Problema:** Fundo branco puro (`#fff`) causa fadiga; ausência de tema escuro. No tema claro, fundos near-white colapsavam a hierarquia (página, cards, inputs e hover de tabela pareciam o mesmo branco).
+- **Regra:** Tokens em `index.css` — claro com cinza-azulado em camadas distinguíveis (`--bg-page` `#d8e0eb` → `--bg-surface` `#e6ecf4` → `--bg-muted` `#dce4ee` → `--bg-hover-row` `#cdd5e2`); `--surface` é alias de `--bg-surface` (evita branco do browser em selects/`.form-card`). Badges e prioridades usam tokens pastel (~L80–88), nunca near-white hardcoded. Escuro via `data-theme="dark"` com overrides próprios. Toggle na topbar (à esquerda das notificações) e no login (canto superior direito); persistir em `localStorage` (`gc-theme`); preferência do sistema só na 1ª visita; script inline em `index.html` evita FOUC.
 - **Teste:** `ThemeToggle` alterna tema e persiste `gc-theme`.
+
+### UI: filtros e selects com focus consciente
+
+- **Problema:** Selects de filtros (Relatórios/listagens) exibiam borda preta nativa no foco e label colada ao controle, inconsistente com o restante dos inputs.
+- **Regra:** Padrão `.filter-field` — coluna com label acima do controle (gap ≥ `0.35rem`), select com `--bg-surface` + borda `--border-subtle` + `--radius-sm`; foco sem borda nativa, com `border: --accent` e ring `0 0 0 3px var(--accent-ring)`. Linha `.filters-row` com `flex-wrap` e `align-items: flex-end`. Mesmo focus aplicado a selects de `.form-grid`/`.form-card`.
+
+### UI: refresh estético v2 (sistema de design)
+
+- **Objetivo:** Modernizar a estética corporativa sem alterar funcionalidade — hierarquia visual clara, proporções confortáveis e cor consciente (calma, sem exageros), preservando fluxos e contratos de API.
+- **Tokens:** Espaçamento em escala 4px (`--space-xs` `0.35rem` → `--space-sm` `0.75rem` → `--space-md` `1.25rem` → `--space-lg` `1.5rem`); elevação por sombra leve no lugar de borda pesada (`--shadow-card`, `--shadow-topbar`) com `--radius-lg` `12px`; tipografia com título de página `1.5rem`/600 (`letter-spacing -0.02em`), título de card `0.9375rem`/600 e KPI `1.875rem`/700.
+- **Componentes:** `.page` em flex column com gap `--space-md`; `.card` com `--radius-lg` + `--shadow-card`; `.stat-card` com barra accent lateral (3px, sem border-top); `.topbar` sticky com sombra sutil e backdrop blur; `.table-wrap` com thead em fundo muted; `.btn-primary` com sombra accent leve e `min-height 40px`.
+- **Aceite:** ritmo vertical consistente, cards distinguíveis do fundo, topbar com separação leve, KPIs com accent lateral, tema escuro sem regressão e zero alteração de fluxos/APIs.
+- **Arquivos:** `frontend/src/index.css`, `Layout.module.css`, `LoginPage.module.css`.
+
+### Layout: responsivo e foco na navegação
+
+- **Problema:** Perfil expandido ocupava >50% da sidebar comprimindo a navegação; breakpoint empilhava a sidebar acima do conteúdo, reduzindo área útil.
+- **Regra:** Desktop (≥1024px) com sidebar 260px fixa, nav `flex:1` com scroll próprio e perfil recolhido no rodapé (accordion de recursos fechado por padrão). Tablet/mobile (<1024px) com nav em drawer e perfil em bottom sheet, `body` em `overflow: hidden` enquanto abertos; fechar drawer ao navegar e sheet ao tocar o backdrop. Status do painel sempre em PT-BR.
+- **Arquivos:** `Layout.tsx`, `Layout.module.css`, `DashboardPage.tsx`, `DashboardMetrics.tsx`, `index.css`.
 
 ---
 

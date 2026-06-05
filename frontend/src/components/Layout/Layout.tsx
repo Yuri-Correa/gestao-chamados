@@ -10,6 +10,7 @@ import { useAuth } from '../../context/AuthContext'
 import type { DemoScenario } from '../../types'
 import type { FeatureFlags } from '../../features/featureGates'
 import { roleLabels, scenarioLabels } from '../../utils/labels'
+import { BellIcon } from '../icons/Icons'
 import { ThemeToggle } from '../ThemeToggle/ThemeToggle'
 import styles from './Layout.module.css'
 
@@ -313,8 +314,13 @@ export function Layout() {
           <div className={styles.topbarActions}>
             <ThemeToggle />
             {canNotifications && (
-              <NavLink to="/notifications" className={styles.iconBtn} title="Notificações">
-                🔔
+              <NavLink
+                to="/notifications"
+                className={styles.iconBtn}
+                title="Notificações"
+                aria-label="Notificações"
+              >
+                <BellIcon size={18} />
               </NavLink>
             )}
             {isMobile && (

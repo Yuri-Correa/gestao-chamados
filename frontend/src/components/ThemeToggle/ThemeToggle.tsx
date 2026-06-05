@@ -1,4 +1,5 @@
 import { useTheme } from '../../context/ThemeContext'
+import { MoonIcon, SunIcon } from '../icons/Icons'
 import styles from './ThemeToggle.module.css'
 
 type ThemeToggleProps = {
@@ -18,8 +19,8 @@ export function ThemeToggle({ variant = 'toolbar' }: ThemeToggleProps) {
       aria-pressed={isDark}
       title={isDark ? 'Tema claro' : 'Tema escuro'}
     >
-      <span className={styles.icon} aria-hidden>
-        {isDark ? '☀️' : '🌙'}
+      <span className={styles.icon}>
+        {isDark ? <SunIcon size={18} /> : <MoonIcon size={18} />}
       </span>
     </button>
   )

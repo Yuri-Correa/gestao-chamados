@@ -56,11 +56,12 @@
 }
 
 .nav a {
-  color: rgba(255, 255, 255, 0.75);
+  color: rgba(255, 255, 255, 0.78);
   text-decoration: none;
-  padding: 0.65rem 0.85rem;
-  border-radius: 8px;
-  font-size: 0.9rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--radius-sm, 6px);
+  font-size: 0.875rem;
+  font-weight: 500;
   transition: background 0.15s, color 0.15s;
 }
 
@@ -73,6 +74,7 @@
   background: var(--accent);
   color: #fff;
   font-weight: 600;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
 }
 
 .profilePanel {
@@ -353,13 +355,27 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem 1.5rem;
-  background: var(--bg-surface);
-  border-bottom: 1px solid var(--border-subtle);
+  padding: 0.85rem var(--space-lg, 1.5rem);
+  background: color-mix(in srgb, var(--bg-surface) 88%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 45%, transparent);
+  box-shadow: var(--shadow-topbar);
   position: sticky;
   top: 0;
   z-index: 10;
   gap: 0.75rem;
+}
+
+.pageTitle {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .topbarStart {
@@ -367,16 +383,6 @@
   align-items: center;
   gap: 0.65rem;
   min-width: 0;
-}
-
-.pageTitle {
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  margin: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .topbarActions {
@@ -420,18 +426,19 @@
   place-items: center;
   border-radius: 8px;
   background: var(--bg-muted);
+  color: var(--text-secondary);
   text-decoration: none;
-  font-size: 1rem;
-  transition: background 0.15s;
+  transition: background 0.15s, color 0.15s;
 }
 
 .iconBtn:hover {
   background: var(--border-subtle);
+  color: var(--text-primary);
 }
 
 .content {
   flex: 1;
-  padding: 1.5rem;
+  padding: var(--space-lg, 1.5rem);
   overflow-x: auto;
   display: flex;
   flex-direction: column;
