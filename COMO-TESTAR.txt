@@ -46,6 +46,13 @@ Na tela de login use os atalhos por cenário.
   dotnet test
   .\scripts\run-coverage.ps1
 
+4b) Migrations (dev local com Postgres)
+---------------------------------------
+  docker compose up postgres -d
+  .\scripts\update-database.ps1
+
+  A API em Docker/local aplica migrations na subida automaticamente.
+
 5) Feature flags por cenário
 ----------------------------
 Essencial: painel único, sem notificações/PDF/anexos/SLA/LGPD/usuários

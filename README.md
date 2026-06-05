@@ -75,6 +75,21 @@ Cobertura (demo):
 
 Detalhes em [docs/COVERAGE.md](./docs/COVERAGE.md).
 
+## Migrations (PostgreSQL)
+
+A API aplica migrations automaticamente na subida (`MigrateAsync`). Para desenvolvimento:
+
+```powershell
+docker compose up postgres -d
+.\scripts\update-database.ps1
+```
+
+Criar nova migration após alterar entidades:
+
+```powershell
+.\scripts\add-migration.ps1 -Name NomeDaMigration
+```
+
 ## Licença
 
 Uso interno / projeto demo.

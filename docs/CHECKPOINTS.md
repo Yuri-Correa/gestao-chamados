@@ -9,11 +9,11 @@
 | Sirigueijo | ✅ |
 | JARVIS | ⬜ (spec enxuta implícita) |
 | Edna | ✅ (UI base) |
-| Scotty | ✅ Fechamento demo |
+| Scotty | 🔄 Produção incremental |
 
 ## Estado atual
 
-**Fase:** Fechamento demonstração concluído (CP-001 a CP-004)
+**Fase:** CP-005 — EF Migrations (PostgreSQL)
 
 ## Histórico
 
@@ -24,3 +24,11 @@
 | CP-002 | 2026-06-05 | Chamados: criar, status (fechar/cancelar/reabrir), filtros UI/API |
 | CP-003 | 2026-06-05 | Relatório com métricas demo, soft delete usuários, COMO-TESTAR |
 | CP-004 | 2026-06-05 | Testes integração + unitários + COVERAGE.md |
+| CP-005 | 2026-06-05 | EF Core Migrations InitialCreate, scripts add/update, MigrateAsync no seed |
+
+## Próximo
+
+| CP | Escopo sugerido |
+|----|-----------------|
+| CP-006 | E-mail SMTP configurável (MailKit) com fallback log |
+| CP-007 | CRUD usuários admin (criar/editar) |
