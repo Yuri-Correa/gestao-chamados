@@ -34,10 +34,39 @@ public class EmailServiceTests
     }
 
     [Fact]
+    public void FromConfiguration_respects_use_ssl_false()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Smtp:Host"] = "smtp.test.local",
+                ["Smtp:UseSsl"] = "false"
+            })
+            .Build();
+        Assert.False(SmtpSettings.FromConfiguration(config).UseSsl);
+    }
+
+    [Fact]
     public async Task SendAsync_completes_without_throw_when_smtp_not_configured()
     {
         var config = new ConfigurationBuilder().Build();
         var svc = new EmailService(config, NullLogger<EmailService>.Instance);
         await svc.SendAsync("user@test.local", "Assunto", "Corpo", CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task SendAsync_logs_fallback_when_smtp_unreachable()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Smtp:Host"] = "127.0.0.1",
+                ["Smtp:Port"] = "1",
+                ["Smtp:From"] = "noreply@demo.local",
+                ["Smtp:UseSsl"] = "false"
+            })
+            .Build();
+        var svc = new EmailService(config, NullLogger<EmailService>.Instance);
+        await svc.SendAsync("fail@test.local", "Assunto", "Corpo", CancellationToken.None);
     }
 }

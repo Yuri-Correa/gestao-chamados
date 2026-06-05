@@ -26,7 +26,8 @@
 | CP-009 | 2026-06-05 | Relatório PDF QuestPDF |
 | CP-010 | 2026-06-05 | Testes finais, middleware 403, docs/ENTREGA.md |
 | CP-011 | 2026-06-05 | Logs console-only + request logging para demo portfólio |
+| CP-012 | 2026-06-05 | Gate push 90% cobertura, testes serviços, check-coverage.ps1 |
 
 Ver [ENTREGA.md](./ENTREGA.md) para checklist completo.
 
-Protocolo Git: [CHECKPOINTS-PROTOCOLO.md](./CHECKPOINTS-PROTOCOLO.md) — **commit em todo CP; push só com aprovação.**
+Protocolo Git: [CHECKPOINTS-PROTOCOLO.md](./CHECKPOINTS-PROTOCOLO.md) — **commit em todo CP; push só com aprovação e cobertura ≥ 90%.**

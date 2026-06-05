@@ -65,6 +65,14 @@ public class DemoFeatureFlagsTests
     }
 
     [Fact]
+    public void For_unknown_scenario_defaults_to_complete()
+    {
+        var flags = DemoFeatureFlags.For((DemoScenario)999);
+        Assert.True(flags.UserManagement);
+        Assert.Equal("Completo", flags.ScenarioLabel);
+    }
+
+    [Fact]
     public void Resolve_defaults_to_complete_when_null()
     {
         Assert.Equal(DemoScenario.Complete, DemoFeatureFlags.Resolve(null));

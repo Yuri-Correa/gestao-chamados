@@ -1,18 +1,28 @@
 # Cobertura de testes
 
+## Meta para push
+
+≥ **90%** de cobertura de **linhas passíveis** (escopo elegível).
+
+Verificação:
+
+```powershell
+.\scripts\check-coverage.ps1
+```
+
+Push bloqueado enquanto o script retornar exit code 1. Detalhes em [CHECKPOINTS-PROTOCOLO.md](./CHECKPOINTS-PROTOCOLO.md).
+
 ## Escopo elegível
 
 - **Incluído:** `GestaoChamados.Domain`, `GestaoChamados.Infrastructure` (serviços, reports)
-- **Excluído:** `GestaoChamados.Api` (controllers cobertos por integração), seed demo, migrations
+- **Excluído:** `GestaoChamados.Api`, seed demo, migrations
 
-## Executar
+Configuração: `coverage.runsettings`.
+
+## Executar (sem gate)
 
 ```powershell
 .\scripts\run-coverage.ps1
 ```
 
-## Meta
-
-≥ **90%** de cobertura de linha no **Domain** e serviços testados (`AuthService`, `SlaService`, `UserAdminService`, `EmailService`, `TicketReportPdfGenerator`).
-
-Integração cobre auth, chamados, usuários e feature gates via HTTP.
+Integração HTTP cobre controllers; unitários cobrem serviços e domínio.

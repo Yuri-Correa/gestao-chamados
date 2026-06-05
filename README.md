@@ -75,6 +75,8 @@ Cobertura (demo):
 
 Detalhes em [docs/COVERAGE.md](./docs/COVERAGE.md).
 
+**Push:** exige aprovação manual **e** `.\scripts\check-coverage.ps1` ≥ 90% (ver [CHECKPOINTS-PROTOCOLO.md](./docs/CHECKPOINTS-PROTOCOLO.md)).
+
 Entrega completa: [docs/ENTREGA.md](./docs/ENTREGA.md).
 
 ## Migrations (PostgreSQL)

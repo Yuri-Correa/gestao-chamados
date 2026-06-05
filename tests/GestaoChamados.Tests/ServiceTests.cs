@@ -48,6 +48,37 @@ public class AuthServiceTests
     }
 
     [Fact]
+    public async Task LoginAsync_returns_null_for_wrong_password()
+    {
+        await using var db = TestDb.Create();
+        var user = TestDb.AddUser(db, "wrong@test.local");
+        var svc = CreateService(db);
+        var result = await svc.LoginAsync(new LoginRequest(user.Email, "bad"));
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task ForgotPasswordAsync_sends_email_for_existing_user()
+    {
+        await using var db = TestDb.Create();
+        var user = TestDb.AddUser(db, "forgot@test.local");
+        var svc = CreateService(db);
+        var ok = await svc.ForgotPasswordAsync(new ForgotPasswordRequest(user.Email));
+        Assert.True(ok);
+        Assert.True(await db.PasswordResetTokens.AnyAsync(t => t.UserId == user.Id));
+    }
+
+    [Fact]
+    public async Task GetMeAsync_returns_user_when_exists()
+    {
+        await using var db = TestDb.Create();
+        var user = TestDb.AddUser(db, "me@test.local");
+        var svc = CreateService(db);
+        var me = await svc.GetMeAsync(user.Id);
+        Assert.Equal(user.Email, me?.Email);
+    }
+
+    [Fact]
     public async Task ResetPasswordAsync_updates_hash_when_token_valid()
     {
         await using var db = TestDb.Create();
@@ -126,6 +157,18 @@ public class SlaServiceTests
     }
 
     [Fact]
+    public async Task GetSettingsAsync_returns_sla_rows()
+    {
+        await using var db = TestDb.Create();
+        db.SlaSettings.Add(new SlaSetting { Priority = TicketPriority.Medium, Hours = 48 });
+        await db.SaveChangesAsync();
+
+        var svc = new SlaService(db);
+        var list = await svc.GetSettingsAsync(CancellationToken.None);
+        Assert.Single(list);
+    }
+
+    [Fact]
     public async Task UpdateSettingsAsync_changes_hours()
     {
         await using var db = TestDb.Create();
@@ -152,19 +195,44 @@ internal static class TestDb
         return new AppDbContext(options);
     }
 
-    public static User AddUser(AppDbContext db, string email, UserRole role = UserRole.Admin)
+    public static User AddUser(AppDbContext db, string email, UserRole role = UserRole.Admin, DemoScenario scenario = DemoScenario.Complete)
     {
         var user = new User
         {
             Id = Guid.NewGuid(),
-            Name = "Test",
+            Name = email.Split('@')[0],
             Email = email,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(Password),
             Role = role,
-            DemoScenario = DemoScenario.Complete
+            DemoScenario = scenario
         };
         db.Users.Add(user);
         db.SaveChanges();
         return user;
+    }
+
+    public static Ticket AddTicket(
+        AppDbContext db,
+        User requester,
+        string title = "Chamado teste",
+        TicketStatus status = TicketStatus.Open,
+        User? assignee = null)
+    {
+        var ticket = new Ticket
+        {
+            Id = Guid.NewGuid(),
+            Number = Random.Shared.Next(2000, 9999),
+            Title = title,
+            Description = "Descrição teste",
+            Category = TicketCategory.General,
+            Priority = TicketPriority.Medium,
+            Status = status,
+            RequesterId = requester.Id,
+            AssigneeId = assignee?.Id,
+            OpenedAt = DateTime.UtcNow.AddHours(-1)
+        };
+        db.Tickets.Add(ticket);
+        db.SaveChanges();
+        return ticket;
     }
 }
