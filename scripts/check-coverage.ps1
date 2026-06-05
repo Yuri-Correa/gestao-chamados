@@ -38,10 +38,14 @@ Pop-Location
 
 if ($rate -lt $MinimumLineRate) {
     Write-Host ""
-    Write-Host "FALHA: cobertura abaixo de $target%. Push bloqueado até atingir a meta." -ForegroundColor Red
+    Write-Host "FALHA: cobertura abaixo de $target% (piso). Push bloqueado." -ForegroundColor Red
     exit 1
 }
 
 Write-Host ""
-Write-Host "OK: cobertura >= $target%. Critério de push atendido." -ForegroundColor Green
+Write-Host "OK: piso $target% atendido ($pct%). Meta: 100% linhas passiveis." -ForegroundColor Green
+if ($rate -lt 1.0) {
+    $gap = [math]::Round((1.0 - $rate) * $valid)
+    Write-Host "Faltam ~$gap linhas para 100% (continuar expandindo testes)." -ForegroundColor Yellow
+}
 exit 0

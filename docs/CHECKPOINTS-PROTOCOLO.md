@@ -12,13 +12,11 @@ O agente **nunca** executa `git push` por iniciativa própria.
 ### Condições para push
 
 1. **Aprovação explícita** do responsável pelo repositório  
-2. **Cobertura ≥ 90%** das **linhas passíveis** (escopo elegível de teste), medida por:
+2. **Cobertura ≥ 90%** (piso) das **linhas passíveis** — medida por `.\scripts\check-coverage.ps1` (exit 0 obrigatório)
 
-```powershell
-.\scripts\check-coverage.ps1
-```
+**Meta de cobertura:** **100%** das linhas passíveis quando viável. O piso de 90% **não é teto** — após atingir o mínimo, continuar expandindo testes.
 
-O script executa `dotnet test` com `coverage.runsettings`, lê o `line-rate` do escopo elegível e **falha (exit 1)** se estiver abaixo de 90%.
+Handoff pós-revisão Vision: correções voltam ao **Scotty** (backend/testes) ou **Shuri** (UI); Vision só corrige ajustes triviais. Ver `docs/APRENDIZADO.md` e `.cursor/rules/agentes-pipeline.mdc`.
 
 ## Escopo elegível de cobertura
 
@@ -47,7 +45,11 @@ Tipos comuns: `feat`, `fix`, `test`, `chore`, `docs`.
 3. Atualizar `docs/CHECKPOINTS.md`  
 4. **Commit local** com mensagem `*(cp-NNN):*`  
 5. Informar hash, resumo e **% cobertura atual** (`.\scripts\check-coverage.ps1`)  
-6. Push **somente** após aprovação **e** cobertura ≥ 90%
+6. Push **somente** após aprovação, cobertura ≥ 90% (piso) e meta 100% perseguida quando possível
+
+## Handoff Vision → Scotty/Shuri
+
+Revisão **não** implementa fixes complexos. Devolver ao agente responsável com severidade, arquivos e teste sugerido. Registrar em `docs/APRENDIZADO.md`.
 
 ## Push (apenas quando aprovado e cobertura OK)
 

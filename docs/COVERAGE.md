@@ -2,7 +2,10 @@
 
 ## Meta para push
 
-≥ **90%** de cobertura de **linhas passíveis** (escopo elegível).
+| | |
+|---|---|
+| **Piso (obrigatório)** | ≥ **90%** linhas passíveis — `.\scripts\check-coverage.ps1` exit 0 |
+| **Meta (sempre perseguir)** | **100%** quando viável — o piso não é teto |
 
 Verificação:
 
