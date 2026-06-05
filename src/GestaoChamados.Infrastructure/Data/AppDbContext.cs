@@ -21,6 +21,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<User>(e =>
         {
             e.HasIndex(x => x.Email).IsUnique();
+            e.HasIndex(x => x.ClientDocumentNumber);
             e.HasQueryFilter(x => !x.IsDeleted);
         });
 

@@ -10,6 +10,9 @@ public class User
     public string PasswordHash { get; set; } = string.Empty;
     public UserRole Role { get; set; }
     public DemoScenario DemoScenario { get; set; } = DemoScenario.Complete;
+    public ClientDocumentType? ClientDocumentType { get; set; }
+    public string? ClientDocumentNumber { get; set; }
+    public string? OrganizationName { get; set; }
     public bool ConsentGiven { get; set; }
     public bool IsDeleted { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

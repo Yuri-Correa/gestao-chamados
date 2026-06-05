@@ -41,7 +41,10 @@ Na tela de login use os atalhos por cenário.
 [ ] Criar novo chamado (/tickets/new)
 [ ] Detalhe: comentário, mudar status (fechar, cancelar, reabrir)
 [ ] Notificações (Recomendado/Completo)
-[ ] Relatório PDF (Recomendado/Completo) — download com métricas
+[ ] Relatórios — abas por perfil (Recomendado/Completo):
+    Solicitante: chamados por CNPJ/documento (somente os seus)
+    Atendente: indicadores + clientes atendidos (somente atribuídos a você)
+    Admin: todos os clientes e todos os analistas + PDF
 [ ] Usuários — criar, editar, excluir (soft) como admin.completo@demo.local
 [ ] Editar chamado e atribuir responsável (admin/atendente)
 [ ] Anexos — upload na tela de detalhe (Completo)

@@ -5,6 +5,7 @@ import type {
   DashboardStats,
   LoginResponse,
   Notification,
+  ReportsOverview,
   SlaSetting,
   TicketDetail,
   TicketSummary,
@@ -147,6 +148,7 @@ export const api = {
   },
 
   reports: {
+    overview: () => request<ReportsOverview>('/reports/overview'),
     downloadPdf: async (): Promise<Blob> => {
       const token = getStoredToken()
       const response = await fetch(buildUrl('/reports/tickets.pdf'), {

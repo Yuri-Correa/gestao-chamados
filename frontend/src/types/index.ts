@@ -118,3 +118,38 @@ export interface DashboardStats {
   ticketsByStatus?: Record<string, number>
   ticketsByPriority?: Record<string, number>
 }
+
+export interface ClientReportTicket {
+  id: string
+  number: number
+  title: string
+  status: TicketStatus
+  priority: TicketPriority
+  openedAt: string
+  assigneeName?: string | null
+}
+
+export interface ClientReportGroup {
+  documentType: string
+  documentNumber: string
+  organizationName: string
+  openCount: number
+  inProgressCount: number
+  resolvedCount: number
+  totalCount: number
+  tickets: ClientReportTicket[]
+}
+
+export interface AnalystReportRow {
+  analystId: string
+  analystName: string
+  openCount: number
+  inProgressCount: number
+  resolvedCount: number
+  totalCount: number
+}
+
+export interface ReportsOverview {
+  clients: ClientReportGroup[]
+  analysts: AnalystReportRow[]
+}

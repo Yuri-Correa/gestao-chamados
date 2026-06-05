@@ -81,6 +81,25 @@ public class ExtendedControllersIntegrationTests : IClassFixture<GestaoChamadosW
     }
 
     [Fact]
+    public async Task Reports_overview_scoped_by_role()
+    {
+        await AuthenticateAsAsync("admin.completo@demo.local");
+        var admin = await _client.GetAsync("/api/v1/reports/overview");
+        admin.EnsureSuccessStatusCode();
+        var adminBody = await admin.Content.ReadFromJsonAsync<ReportsOverviewPayload>();
+        Assert.NotNull(adminBody);
+        Assert.NotEmpty(adminBody.Clients);
+
+        await AuthenticateAsAsync("solicitante.completo@demo.local");
+        var requester = await _client.GetAsync("/api/v1/reports/overview");
+        requester.EnsureSuccessStatusCode();
+        var reqBody = await requester.Content.ReadFromJsonAsync<ReportsOverviewPayload>();
+        Assert.NotNull(reqBody);
+        Assert.True(reqBody.Clients.Sum(c => c.TotalCount) <= adminBody.Clients.Sum(c => c.TotalCount));
+        Assert.Empty(reqBody.Analysts);
+    }
+
+    [Fact]
     public async Task Attachment_upload_sanitizes_storage_path_and_keeps_original_name()
     {
         await AuthenticateAsAsync("solicitante.completo@demo.local");
@@ -187,4 +206,22 @@ public class ExtendedControllersIntegrationTests : IClassFixture<GestaoChamadosW
         int InProgressTickets,
         int ResolvedThisMonth,
         Dictionary<string, int> TicketsByStatus);
+    private sealed record ReportsOverviewPayload(
+        List<ClientGroupPayload> Clients,
+        List<AnalystRowPayload> Analysts);
+    private sealed record ClientGroupPayload(
+        string DocumentType,
+        string DocumentNumber,
+        string OrganizationName,
+        int OpenCount,
+        int InProgressCount,
+        int ResolvedCount,
+        int TotalCount);
+    private sealed record AnalystRowPayload(
+        Guid AnalystId,
+        string AnalystName,
+        int OpenCount,
+        int InProgressCount,
+        int ResolvedCount,
+        int TotalCount);
 }

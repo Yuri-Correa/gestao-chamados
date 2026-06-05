@@ -78,3 +78,34 @@ public record ResetPasswordRequest(string Token, string NewPassword);
 public record CreateUserRequest(string Name, string Email, string Password, UserRole Role, DemoScenario DemoScenario);
 public record UpdateUserRequest(string Name, string Email, UserRole Role, DemoScenario DemoScenario, bool Reactivate);
 public record AssigneeOptionDto(Guid Id, string Name);
+
+public record ClientReportTicketDto(
+    Guid Id,
+    int Number,
+    string Title,
+    TicketStatus Status,
+    TicketPriority Priority,
+    DateTime OpenedAt,
+    string? AssigneeName);
+
+public record ClientReportGroupDto(
+    string DocumentType,
+    string DocumentNumber,
+    string OrganizationName,
+    int OpenCount,
+    int InProgressCount,
+    int ResolvedCount,
+    int TotalCount,
+    IReadOnlyList<ClientReportTicketDto> Tickets);
+
+public record AnalystReportRowDto(
+    Guid AnalystId,
+    string AnalystName,
+    int OpenCount,
+    int InProgressCount,
+    int ResolvedCount,
+    int TotalCount);
+
+public record ReportsOverviewDto(
+    IReadOnlyList<ClientReportGroupDto> Clients,
+    IReadOnlyList<AnalystReportRowDto> Analysts);

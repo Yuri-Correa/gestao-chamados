@@ -21,7 +21,10 @@ public static class DemoDataSeeder
             await db.Database.EnsureCreatedAsync();
 
         if (await db.Users.AnyAsync())
+        {
+            await EnsureClientDocumentsAsync(db);
             return;
+        }
 
         var hash = BCrypt.Net.BCrypt.HashPassword(DemoPassword);
 
@@ -80,7 +83,60 @@ public static class DemoDataSeeder
             list.Add(MakeUser($"Solicitante {TitleCase(suffix)}", $"solicitante.{suffix}@demo.local", UserRole.Requester, scenario, hash));
         }
 
+        ApplyClientDocuments(list);
         return list;
+    }
+
+    private static void ApplyClientDocuments(List<User> users)
+    {
+        foreach (var user in users.Where(u => u.Role == UserRole.Requester))
+        {
+            var doc = user.DemoScenario switch
+            {
+                DemoScenario.Essential => ClientDocumentCatalog.Silva,
+                DemoScenario.Recommended => ClientDocumentCatalog.Beta,
+                DemoScenario.Complete => ClientDocumentCatalog.Acme,
+                _ => ClientDocumentCatalog.Silva
+            };
+            ClientDocumentCatalog.Apply(user, doc);
+        }
+
+        var completeRequester = users.First(u =>
+            u.Role == UserRole.Requester && u.DemoScenario == DemoScenario.Complete);
+        var hash = completeRequester.PasswordHash;
+        users.Add(MakeUser(
+            "Solicitante Acme Filial",
+            "solicitante2.completo@demo.local",
+            UserRole.Requester,
+            DemoScenario.Complete,
+            hash));
+        ClientDocumentCatalog.Apply(
+            users.Last(),
+            ClientDocumentCatalog.Acme);
+    }
+
+    private static async Task EnsureClientDocumentsAsync(AppDbContext db)
+    {
+        var users = await db.Users.ToListAsync();
+        var changed = false;
+
+        foreach (var user in users.Where(u => u.Role == UserRole.Requester && u.ClientDocumentNumber == null))
+        {
+            var doc = user.DemoScenario switch
+            {
+                DemoScenario.Essential => ClientDocumentCatalog.Silva,
+                DemoScenario.Recommended => ClientDocumentCatalog.Beta,
+                DemoScenario.Complete when user.Email.StartsWith("solicitante2.", StringComparison.OrdinalIgnoreCase)
+                    => ClientDocumentCatalog.Acme,
+                DemoScenario.Complete => ClientDocumentCatalog.Acme,
+                _ => ClientDocumentCatalog.Silva
+            };
+            ClientDocumentCatalog.Apply(user, doc);
+            changed = true;
+        }
+
+        if (changed)
+            await db.SaveChangesAsync();
     }
 
     private static User MakeUser(string name, string email, UserRole role, DemoScenario scenario, string hash) => new()
@@ -101,7 +157,7 @@ public static class DemoDataSeeder
 
         foreach (var scenario in Enum.GetValues<DemoScenario>())
         {
-            var requester = users.First(u => u.Role == UserRole.Requester && u.DemoScenario == scenario);
+            var requester = users.First(u => u.Role == UserRole.Requester && u.DemoScenario == scenario && !u.Email.Contains("solicitante2."));
             var attendant = users.First(u => u.Role == UserRole.Attendant && u.DemoScenario == scenario);
 
             tickets.Add(new Ticket
@@ -129,6 +185,25 @@ public static class DemoDataSeeder
                 Status = TicketStatus.Open,
                 RequesterId = requester.Id,
                 OpenedAt = DateTime.UtcNow.AddHours(-6)
+            });
+        }
+
+        var completeSecond = users.FirstOrDefault(u => u.Email == "solicitante2.completo@demo.local");
+        if (completeSecond is not null)
+        {
+            var attendant = users.First(u => u.Role == UserRole.Attendant && u.DemoScenario == DemoScenario.Complete);
+            tickets.Add(new Ticket
+            {
+                Id = Guid.NewGuid(),
+                Number = ++number,
+                Title = "[Complete] VPN corporativa instável",
+                Description = "Segundo solicitante da mesma organização Acme.",
+                Category = TicketCategory.Infrastructure,
+                Priority = TicketPriority.High,
+                Status = TicketStatus.Open,
+                RequesterId = completeSecond.Id,
+                AssigneeId = attendant.Id,
+                OpenedAt = DateTime.UtcNow.AddHours(-3)
             });
         }
 

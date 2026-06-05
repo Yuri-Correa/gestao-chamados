@@ -202,13 +202,22 @@ public class SettingsSlaController(SlaService sla) : ControllerBase
 [ApiController]
 [Route("api/v1/reports")]
 [Authorize]
-public class ReportsController(AppDbContext db) : ControllerBase
+public class ReportsController(ReportService reports) : ControllerBase
 {
+    [HttpGet("overview")]
+    public async Task<ActionResult<ReportsOverviewDto>> Overview(CancellationToken ct)
+    {
+        HttpContext.EnsureFeature(f => f.PdfReports, "Relatórios não disponíveis no cenário Essencial.");
+        var user = HttpContext.GetCurrentUser();
+        return Ok(await reports.GetOverviewAsync(user, ct));
+    }
+
     [HttpGet("tickets.pdf")]
     public async Task<IActionResult> TicketsPdf(CancellationToken ct)
     {
         HttpContext.EnsureFeature(f => f.PdfReports, "Relatório PDF não disponível no cenário Essencial.");
-        var tickets = await db.Tickets.AsNoTracking().ToListAsync(ct);
+        var user = HttpContext.GetCurrentUser();
+        var tickets = await reports.GetPdfTicketsAsync(user, ct);
         var report = TicketReportPdfGenerator.FromTickets(tickets);
         var pdf = TicketReportPdfGenerator.Generate(report);
         return File(pdf, "application/pdf", "chamados.pdf");

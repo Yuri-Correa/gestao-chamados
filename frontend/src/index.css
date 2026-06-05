@@ -691,6 +691,20 @@ a {
   max-width: 480px;
 }
 
+.report-detail-cell {
+  background: var(--bg-muted);
+  padding: 0.75rem !important;
+}
+
+.nested-table {
+  margin: 0;
+  background: var(--bg-surface);
+}
+
+.nested-table th {
+  font-size: 0.75rem;
+}
+
 /* LGPD */
 .lgpd-card h3 {
   margin-top: 1.25rem;

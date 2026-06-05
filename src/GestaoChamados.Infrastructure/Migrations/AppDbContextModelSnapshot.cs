@@ -280,6 +280,12 @@ namespace GestaoChamados.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("ClientDocumentNumber")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("ClientDocumentType")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("ConsentGiven")
                         .HasColumnType("boolean");
 
@@ -303,6 +309,9 @@ namespace GestaoChamados.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("OrganizationName")
+                        .HasColumnType("text");
+
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("text");
@@ -311,6 +320,8 @@ namespace GestaoChamados.Infrastructure.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ClientDocumentNumber");
 
                     b.HasIndex("Email")
                         .IsUnique();
