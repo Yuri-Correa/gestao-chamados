@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GestaoChamados.Infrastructure.Services;
 
-public class AuthService(AppDbContext db, IConfiguration config, ILogger<AuthService> logger)
+public class AuthService(AppDbContext db, IConfiguration config, ILogger<AuthService> logger, EmailService email)
 {
     public async Task<LoginResponse?> LoginAsync(LoginRequest request, CancellationToken ct = default)
     {
@@ -38,8 +38,14 @@ public class AuthService(AppDbContext db, IConfiguration config, ILogger<AuthSer
         });
         await db.SaveChangesAsync(ct);
 
-        var resetUrl = $"http://localhost:5173/reset-password?token={token}";
-        logger.LogInformation("Reset de senha (demo) para {Email}: {Url}", user.Email, resetUrl);
+        var baseUrl = config["App:ResetPasswordBaseUrl"] ?? "http://localhost:5173/reset-password";
+        var resetUrl = $"{baseUrl.TrimEnd('/')}?token={token}";
+        await email.SendAsync(
+            user.Email,
+            "Redefinição de senha — Gestão de Chamados",
+            $"Use o link para definir uma nova senha (válido por 1 hora):\n{resetUrl}",
+            ct);
+        logger.LogInformation("Reset de senha solicitado para {Email}", user.Email);
         return true;
     }
 
@@ -332,15 +338,6 @@ public class NotificationService(AppDbContext db, EmailService email)
             n.IsRead = true;
             await db.SaveChangesAsync(ct);
         }
-    }
-}
-
-public class EmailService(IConfiguration config, ILogger<EmailService> logger)
-{
-    public Task SendAsync(string to, string subject, string body, CancellationToken ct)
-    {
-        logger.LogInformation("Email demo → {To} | {Subject}: {Body}", to, subject, body);
-        return Task.CompletedTask;
     }
 }
 

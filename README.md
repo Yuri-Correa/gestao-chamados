@@ -90,6 +90,12 @@ Criar nova migration após alterar entidades:
 .\scripts\add-migration.ps1 -Name NomeDaMigration
 ```
 
+## E-mail (SMTP)
+
+Por padrão (`Smtp:Host` vazio) os e-mails são **registrados no log** — ideal para demo.
+
+Para produção, preencha em `appsettings.json` ou variáveis de ambiente (`Smtp__Host`, `Smtp__User`, etc.). Notificações do cenário **Completo** e recuperação de senha usam o mesmo serviço (MailKit). Falha no SMTP cai back para log sem derrubar a API.
+
 ## Licença
 
 Uso interno / projeto demo.

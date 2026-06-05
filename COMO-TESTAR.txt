@@ -32,7 +32,7 @@ Na tela de login use os atalhos por cenário.
 3) Checklist funcional
 ----------------------
 [ ] Login e logout
-[ ] Recuperar senha (Esqueci senha) — link aparece no log da API
+[ ] Recuperar senha (Esqueci senha) — e-mail no log se SMTP vazio; envio real se Smtp__Host configurado
 [ ] Listar chamados com busca, categoria e status
 [ ] Criar novo chamado (/tickets/new)
 [ ] Detalhe: comentário, mudar status (fechar, cancelar, reabrir)
@@ -53,7 +53,19 @@ Na tela de login use os atalhos por cenário.
 
   A API em Docker/local aplica migrations na subida automaticamente.
 
-5) Feature flags por cenário
+6) E-mail SMTP (opcional)
+-------------------------
+  Com Host vazio (padrão demo): mensagens vão para o log da API.
+  Para envio real, configure no docker-compose ou appsettings:
+
+    Smtp__Host=smtp.seudominio.com
+    Smtp__Port=587
+    Smtp__User=usuario
+    Smtp__Password=senha
+    Smtp__From=noreply@seudominio.com
+    App__ResetPasswordBaseUrl=http://localhost:8080/reset-password
+
+7) Feature flags por cenário
 ----------------------------
 Essencial: painel único, sem notificações/PDF/anexos/SLA/LGPD/usuários
 Recomendado: painéis por perfil, notificações, PDF

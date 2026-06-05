@@ -19,10 +19,12 @@ public class AuthServiceTests
             {
                 ["Jwt:Key"] = "gestao-chamados-dev-key-min-32-chars!!",
                 ["Jwt:Issuer"] = "GestaoChamados",
-                ["Jwt:Audience"] = "GestaoChamados"
+                ["Jwt:Audience"] = "GestaoChamados",
+                ["App:ResetPasswordBaseUrl"] = "http://localhost/reset-password"
             })
             .Build();
-        return new AuthService(db, config, NullLogger<AuthService>.Instance);
+        var email = new EmailService(config, NullLogger<EmailService>.Instance);
+        return new AuthService(db, config, NullLogger<AuthService>.Instance, email);
     }
 
     [Fact]

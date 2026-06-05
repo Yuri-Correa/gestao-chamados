@@ -13,7 +13,7 @@
 
 ## Estado atual
 
-**Fase:** CP-005 — EF Migrations (PostgreSQL)
+**Fase:** CP-006 — E-mail SMTP configurável
 
 ## Histórico
 
@@ -25,10 +25,10 @@
 | CP-003 | 2026-06-05 | Relatório com métricas demo, soft delete usuários, COMO-TESTAR |
 | CP-004 | 2026-06-05 | Testes integração + unitários + COVERAGE.md |
 | CP-005 | 2026-06-05 | EF Core Migrations InitialCreate, scripts add/update, MigrateAsync no seed |
+| CP-006 | 2026-06-05 | MailKit SMTP configurável, fallback log, reset senha por e-mail |
 
 ## Próximo
 
 | CP | Escopo sugerido |
 |----|-----------------|
-| CP-006 | E-mail SMTP configurável (MailKit) com fallback log |
 | CP-007 | CRUD usuários admin (criar/editar) |
