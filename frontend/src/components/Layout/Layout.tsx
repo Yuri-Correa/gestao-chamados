@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   demoPassword,
@@ -15,7 +15,7 @@ import styles from './Layout.module.css'
 const featureLabels: { key: keyof FeatureFlags; label: string }[] = [
   { key: 'roleDashboards', label: 'Painéis por perfil' },
   { key: 'notifications', label: 'Notificações' },
-  { key: 'pdfExport', label: 'Relatórios' },
+  { key: 'reports', label: 'Relatórios' },
   { key: 'attachments', label: 'Anexos' },
   { key: 'slaConfig', label: 'Configuração SLA' },
   { key: 'slaOverdueBadges', label: 'Badges SLA' },
@@ -59,6 +59,13 @@ export function Layout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [switchingScenario, setSwitchingScenario] = useState<DemoScenario | null>(null)
   const [switchError, setSwitchError] = useState('')
+  const profileCloseRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (isMobile && profileOpen) {
+      profileCloseRef.current?.focus()
+    }
+  }, [isMobile, profileOpen])
 
   useEffect(() => {
     if (!isMobile) {
@@ -92,8 +99,11 @@ export function Layout() {
     }
   }
 
-  const closeOverlays = () => {
-    setProfileOpen(false)
+  const closeTopOverlay = () => {
+    if (profileOpen) {
+      setProfileOpen(false)
+      return
+    }
     setMobileNavOpen(false)
   }
 
@@ -175,8 +185,8 @@ export function Layout() {
         <button
           type="button"
           className={styles.backdrop}
-          aria-label="Fechar menu"
-          onClick={closeOverlays}
+          aria-label={profileOpen ? 'Fechar perfil' : 'Fechar menu'}
+          onClick={closeTopOverlay}
         />
       )}
 
@@ -263,6 +273,7 @@ export function Layout() {
               onClick={() => setProfileOpen((open) => !open)}
               aria-expanded={profileOpen}
               aria-controls="sidebar-profile-body"
+              aria-label={`Perfil de ${user?.name ?? 'usuário'}`}
             >
               <span className={styles.avatar}>{initial}</span>
               <span className={styles.profileToggleText}>
@@ -324,9 +335,15 @@ export function Layout() {
       </div>
 
       {isMobile && profileOpen && (
-        <div className={styles.profileSheet} role="dialog" aria-label="Perfil do usuário">
+        <div
+          className={styles.profileSheet}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Perfil do usuário"
+        >
           <div className={styles.profileSheetHandle} aria-hidden />
           <button
+            ref={profileCloseRef}
             type="button"
             className={styles.profileSheetClose}
             aria-label="Fechar perfil"

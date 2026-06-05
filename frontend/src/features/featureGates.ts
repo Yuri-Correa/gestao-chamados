@@ -4,7 +4,7 @@ export interface FeatureFlags {
   notifications: boolean
   attachments: boolean
   slaOverdueBadges: boolean
-  pdfExport: boolean
+  reports: boolean
   roleDashboards: boolean
   lgpdPages: boolean
   emailFeatures: boolean
@@ -18,7 +18,7 @@ export function getFeatureFlags(scenario: DemoScenario): FeatureFlags {
         notifications: false,
         attachments: false,
         slaOverdueBadges: false,
-        pdfExport: false,
+        reports: false,
         roleDashboards: false,
         lgpdPages: false,
         emailFeatures: false,
@@ -29,7 +29,7 @@ export function getFeatureFlags(scenario: DemoScenario): FeatureFlags {
         notifications: true,
         attachments: false,
         slaOverdueBadges: false,
-        pdfExport: true,
+        reports: true,
         roleDashboards: true,
         lgpdPages: false,
         emailFeatures: false,
@@ -40,7 +40,7 @@ export function getFeatureFlags(scenario: DemoScenario): FeatureFlags {
         notifications: true,
         attachments: true,
         slaOverdueBadges: true,
-        pdfExport: true,
+        reports: true,
         roleDashboards: true,
         lgpdPages: true,
         emailFeatures: true,
@@ -62,7 +62,7 @@ export function canAccessLgpd(flags: FeatureFlags): boolean {
 }
 
 export function canAccessReports(flags: FeatureFlags): boolean {
-  return flags.pdfExport
+  return flags.reports
 }
 
 export function canAccessNotifications(flags: FeatureFlags): boolean {

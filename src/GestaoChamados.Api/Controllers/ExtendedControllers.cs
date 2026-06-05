@@ -7,7 +7,6 @@ using GestaoChamados.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using GestaoChamados.Infrastructure.Reports;
 
 namespace GestaoChamados.Api.Controllers;
 
@@ -207,7 +206,7 @@ public class ReportsController(ReportService reports) : ControllerBase
     [HttpGet("overview")]
     public async Task<ActionResult<ReportsOverviewDto>> Overview(CancellationToken ct)
     {
-        HttpContext.EnsureFeature(f => f.PdfReports, "Relatórios não disponíveis no cenário Essencial.");
+        HttpContext.EnsureFeature(f => f.Reports, "Relatórios não disponíveis no cenário Essencial.");
         var user = HttpContext.GetCurrentUser();
         return Ok(await reports.GetOverviewAsync(user, ct));
     }

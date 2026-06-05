@@ -14,13 +14,13 @@ public class DemoFeatureFlagsTests
         DemoScenario scenario,
         bool notifications,
         bool attachments,
-        bool pdf,
+        bool reports,
         bool userMgmt)
     {
         var flags = DemoFeatureFlags.For(scenario);
         Assert.Equal(notifications, flags.InAppNotifications);
         Assert.Equal(attachments, flags.Attachments);
-        Assert.Equal(pdf, flags.PdfReports);
+        Assert.Equal(reports, flags.Reports);
         Assert.Equal(userMgmt, flags.UserManagement);
     }
 
@@ -44,7 +44,7 @@ public class DemoFeatureFlagsTests
         Assert.True(flags.Attachments);
         Assert.True(flags.SlaOverdue);
         Assert.True(flags.SlaConfiguration);
-        Assert.True(flags.PdfReports);
+        Assert.True(flags.Reports);
         Assert.True(flags.RoleDashboards);
         Assert.True(flags.LgpdConsent);
         Assert.True(flags.UserManagement);
@@ -52,11 +52,11 @@ public class DemoFeatureFlagsTests
     }
 
     [Fact]
-    public void Recommended_enables_notifications_and_pdf_only()
+    public void Recommended_enables_notifications_and_reports_only()
     {
         var flags = DemoFeatureFlags.For(DemoScenario.Recommended);
         Assert.True(flags.InAppNotifications);
-        Assert.True(flags.PdfReports);
+        Assert.True(flags.Reports);
         Assert.True(flags.RoleDashboards);
         Assert.False(flags.EmailNotifications);
         Assert.False(flags.Attachments);

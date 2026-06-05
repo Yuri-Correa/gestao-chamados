@@ -28,7 +28,7 @@ public static class JwtTokenService
             new("feat_email", features.EmailNotifications.ToString()),
             new("feat_attachments", features.Attachments.ToString()),
             new("feat_sla", features.SlaOverdue.ToString()),
-            new("feat_pdf", features.PdfReports.ToString()),
+            new("feat_reports", features.Reports.ToString()),
             new("feat_role_dashboards", features.RoleDashboards.ToString()),
             new("feat_lgpd", features.LgpdConsent.ToString())
         };

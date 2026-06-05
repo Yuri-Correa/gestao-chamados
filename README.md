@@ -18,12 +18,10 @@ Sistema web de abertura e gerenciamento de chamados técnicos — **versão Comp
 8. [API REST](#8-api-rest)
 9. [Banco, migrations e e-mail](#9-banco-migrations-e-e-mail)
 10. [Testes e cobertura](#10-testes-e-cobertura)
-11. [Git, checkpoints e push](#11-git-checkpoints-e-push)
-12. [Histórico de checkpoints](#12-histórico-de-checkpoints)
-13. [Agentes de IA (pipeline)](#13-agentes-de-ia-pipeline)
-14. [Registro de aprendizado](#14-registro-de-aprendizado)
-15. [Equipe](#15-equipe)
-16. [Licença](#16-licença)
+11. [Git e contribuição](#11-git-e-contribuição)
+12. [Notas técnicas](#12-notas-técnicas)
+13. [Equipe](#13-equipe)
+14. [Licença](#14-licença)
 
 ---
 
@@ -54,7 +52,6 @@ O **código é único** (versão Completa). Essencial e Recomendado são **demon
 | API | .NET 8, EF Core, JWT, Swagger, Serilog |
 | Banco | PostgreSQL 16 |
 | Frontend | React 18, TypeScript, Vite |
-| PDF | QuestPDF |
 | E-mail | MailKit (fallback para log) |
 | Infra | Docker Compose, nginx |
 
@@ -195,7 +192,8 @@ Use o perfil **Completo** (`admin.completo@demo.local` / `Demo@123`) e marque:
 - [ ] Editar chamado e atribuir responsável
 - [ ] Anexos — upload na tela de detalhe (Completo)
 - [ ] SLA e LGPD (Completo)
-- [ ] Testes: `dotnet test` e `.\scripts\check-coverage.ps1`
+- [ ] Testes backend: `dotnet test` e `.\scripts\check-coverage.ps1`
+- [ ] Testes frontend: `cd frontend && npm test`
 
 **Acompanhar logs:**
 
@@ -347,11 +345,20 @@ docker compose logs -f api
 
 ### Executar testes
 
+**Backend:**
+
 ```powershell
 dotnet test
 ```
 
-Relatório detalhado:
+**Frontend:**
+
+```powershell
+cd frontend
+npm test
+```
+
+Relatório detalhado (backend):
 
 ```powershell
 .\scripts\run-coverage.ps1
@@ -361,10 +368,11 @@ Relatório detalhado:
 
 | | |
 |---|---|
-| **Piso (obrigatório)** | ≥ **90%** linhas passíveis — `.\scripts\check-coverage.ps1` exit 0 |
-| **Meta (sempre perseguir)** | **100%** quando viável — o piso não é teto |
+| **Piso backend (obrigatório)** | ≥ **90%** linhas passíveis — `.\scripts\check-coverage.ps1` exit 0 |
+| **Meta backend** | **100%** linhas passíveis quando viável |
+| **Frontend** | `npm test` e `npm run build` sem falhas |
 
-### Escopo elegível (`coverage.runsettings`)
+### Escopo elegível backend (`coverage.runsettings`)
 
 | Incluído | Excluído |
 |----------|----------|
@@ -375,138 +383,71 @@ Integração HTTP cobre controllers; unitários cobrem serviços e domínio.
 
 ---
 
-## 11. Git, checkpoints e push
+## 11. Git e contribuição
 
-### Regra de Git
+### Commits
 
-| Ação | Aprovação? | Quando |
-|------|:----------:|--------|
-| **Commit** | **Não** | Obrigatório ao concluir cada checkpoint (CP-NNN). Commit local automático. |
-| **Push** | **Sim** | Aprovação explícita **e** `.\scripts\check-coverage.ps1` ≥ 90%. |
-
-O agente **nunca** faz `git push` por iniciativa própria.
-
-### Formato do commit
+Use mensagens curtas em português com prefixo convencional:
 
 ```
-tipo(cp-NNN): descrição curta em português
+feat: descrição da funcionalidade
+fix: descrição da correção
+test: descrição dos testes
+docs: descrição da documentação
+chore: manutenção ou tooling
 ```
 
-Tipos: `feat`, `fix`, `test`, `chore`, `docs`.
+### Push
 
-### Fluxo por checkpoint
+Antes de enviar ao remoto:
 
-1. Implementar escopo do CP
-2. Validar (`dotnet test`, `npm run build` quando aplicável)
-3. Atualizar histórico (seção 12)
-4. **Commit local** — sem aguardar aprovação
-5. Informar hash, resumo e % cobertura
-6. **Push** somente após aprovação + cobertura OK
+1. `dotnet test`
+2. `.\scripts\check-coverage.ps1` (exit 0, ≥ 90%)
+3. `cd frontend && npm test && npm run build`
 
-```powershell
-.\scripts\check-coverage.ps1   # exit 0 obrigatório
-git push -u origin HEAD        # só após OK + aprovação
-```
-
-### Handoff Vision → Scotty/Shuri
-
-Revisão **não** implementa fixes complexos. Devolver ao responsável com severidade, arquivos e teste sugerido. Registrar na [seção 14](#14-registro-de-aprendizado).
+O push requer revisão do maintainer quando aplicável.
 
 ---
 
-## 12. Histórico de checkpoints
+## 12. Notas técnicas
 
-| CP | Data | Resumo |
-|----|------|--------|
-| CP-000 | 2026-06-05 | Scaffold monorepo, usuários demo, feature flags, Docker |
-| CP-001 | 2026-06-05 | Reset senha demo |
-| CP-002 | 2026-06-05 | Chamados: criar, status, filtros UI/API |
-| CP-003 | 2026-06-05 | Relatório métricas, soft delete usuários |
-| CP-004 | 2026-06-05 | Testes integração + unitários |
-| CP-005 | 2026-06-05 | EF Core Migrations InitialCreate |
-| CP-006 | 2026-06-05 | MailKit SMTP + fallback log |
-| CP-007 | 2026-06-05 | CRUD usuários admin |
-| CP-008 | 2026-06-05 | Editar chamado, assignee, upload anexo UI |
-| CP-009 | 2026-06-05 | Relatório PDF QuestPDF |
-| CP-010 | 2026-06-05 | Testes finais, middleware 403 |
-| CP-011 | 2026-06-05 | Logs console-only + request logging |
-| CP-012 | 2026-06-05 | Gate push 90% cobertura, check-coverage.ps1 |
-| CP-013 | 2026-06-05 | Fixes Vision: SLA, anexos, auth comentários, dashboard |
-| CP-014 | 2026-06-05 | Diretriz agentes handoff Vision→Scotty |
-| CP-015 | 2026-06-05 | SLA unificado, dashboard correto, start-local |
-| CP-016 | 2026-06-05 | Commits sem aprovação; push com aprovação |
-| CP-017 | 2026-06-05 | Relatórios por perfil + CNPJ/documento |
-| CP-018 | 2026-06-05 | Equipe controle-estoque no repositório |
+Registro de decisões e armadilhas encontradas durante o desenvolvimento.
 
----
+### SLA: contrato API estável entre front e back
 
-## 13. Agentes de IA (pipeline)
-
-Diretriz completa para Cursor: [`.cursor/rules/agentes-pipeline.mdc`](.cursor/rules/agentes-pipeline.mdc)
-
-| # | Agente | Função |
-|---|--------|--------|
-| 1 | Sirigueijo | Orçamento |
-| 2 | JARVIS | Spec técnica |
-| 3 | Edna | UX/UI |
-| 4 | **Scotty** | Backend, testes, entrega |
-| 5 | **Shuri** | Frontend |
-| 6 | **Vision** | Revisão (não implementa fixes complexos) |
-
-**Regras-chave:**
-
-- **Vision** revisa; **Scotty/Shuri** corrigem e registram aprendizado (seção 14).
-- Cobertura: piso **90%**, meta **100%** linhas passíveis.
-- **Commit** em todo CP sem aprovação; **push** só com aprovação + `check-coverage.ps1` OK.
-
----
-
-## 14. Registro de aprendizado
-
-Entradas pós-revisão Vision — formato: erro → causa → regra → teste.
-
-### 2026-06-05 — SLA: contrato API estável entre front e back
-
-- **Erro:** Frontend enviava `{ priority, responseHours, resolutionHours }`; backend aceitava só `{ priority, hours }` e retornava `204`.
-- **Causa:** Contratos duplicados (`/api/v1/sla` e `/api/v1/settings/sla`).
-- **Regra:** Endpoints consumidos pelo frontend devem aceitar payload da UI e devolver JSON quando a tela depende do retorno.
+- **Problema:** Frontend enviava `{ priority, responseHours, resolutionHours }`; backend aceitava só `{ priority, hours }`.
+- **Regra:** Endpoints consumidos pela UI devem aceitar o payload da tela e devolver JSON quando a tela depende do retorno.
 - **Teste:** `Sla_settings_put_accepts_frontend_payload_and_returns_updated_list`
 
-### 2026-06-05 — SLA UI: um campo quando o domínio tem um valor
+### SLA UI: um campo quando o domínio tem um valor
 
-- **Erro:** Colunas resposta/resolução com defaults 8/24; backend rejeitava com 400.
-- **Causa:** UI com dois prazos; domínio persiste apenas `Hours`.
+- **Problema:** Colunas resposta/resolução com defaults distintos; domínio persiste apenas `Hours`.
 - **Regra:** UI reflete o domínio; normalizar no backend (`Max`) se payload legado tiver dois campos.
 - **Teste:** `Sla_settings_put_uses_max_when_response_and_resolution_differ`
 
-### 2026-06-05 — Dashboard: métricas sem double counting
+### Dashboard: métricas sem double counting
 
-- **Erro:** `openTickets` incluía InProgress; `resolvedThisMonth` contava todo histórico.
-- **Causa:** Agregação incorreta.
-- **Regra:** `open` = Open; em andamento = InAnalysis + InProgress; resolvidos no mês = filtro por `ClosedAt`/`ResolvedAt`.
+- **Problema:** `openTickets` incluía InProgress; resolvidos no mês contava histórico completo.
+- **Regra:** `open` = Open; em andamento = InAnalysis + InProgress; resolvidos no mês = filtro por data de fechamento.
 - **Teste:** `GetAsync_counts_open_in_analysis_and_in_progress_separately`
 
-### 2026-06-05 — Endpoints duplicados confundem contrato
+### Endpoints duplicados confundem contrato
 
-- **Erro:** `/api/v1/sla` e `/api/v1/settings/sla` coexistiam.
-- **Regra:** Um endpoint canônico por recurso; remover duplicatas.
-- **Teste:** Integração usa apenas `/api/v1/settings/sla`
+- **Regra:** Um endpoint canônico por recurso (`/api/v1/settings/sla`).
 
-### 2026-06-05 — Anexos: nunca confiar no nome do arquivo
+### Anexos: nunca confiar no nome do arquivo
 
-- **Erro:** Path traversal via `file.FileName`.
 - **Regra:** `Path.GetFileName`, nome único em disco, original só para exibição.
 - **Teste:** `Attachment_upload_sanitizes_storage_path_and_keeps_original_name`
 
-### 2026-06-05 — Auth: validar acesso antes de mutação
+### Auth: validar acesso antes de mutação
 
-- **Erro:** Comentário persistido antes da checagem de acesso.
 - **Regra:** Checar permissão antes de qualquer `SaveChanges` em chamado.
 - **Teste:** `Comment_on_foreign_ticket_returns_not_found_or_forbidden_and_does_not_persist`
 
 ---
 
-## 15. Equipe
+## 13. Equipe
 
 Mesma equipe do [controle-estoque](https://github.com/Yuri-Correa/controle-estoque).
 
@@ -519,6 +460,6 @@ Para solicitar acesso, abra uma issue ou contate o maintainer.
 
 ---
 
-## 16. Licença
+## 14. Licença
 
 Projeto de demonstração / portfólio — uso conforme política do repositório.

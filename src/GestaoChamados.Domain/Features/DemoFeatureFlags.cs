@@ -14,7 +14,7 @@ public static class DemoFeatureFlags
             Attachments = false,
             SlaOverdue = false,
             SlaConfiguration = false,
-            PdfReports = false,
+            Reports = false,
             RoleDashboards = false,
             LgpdConsent = false,
             UserManagement = false
@@ -27,7 +27,7 @@ public static class DemoFeatureFlags
             Attachments = false,
             SlaOverdue = false,
             SlaConfiguration = false,
-            PdfReports = true,
+            Reports = true,
             RoleDashboards = true,
             LgpdConsent = false,
             UserManagement = false
@@ -40,7 +40,7 @@ public static class DemoFeatureFlags
             Attachments = true,
             SlaOverdue = true,
             SlaConfiguration = true,
-            PdfReports = true,
+            Reports = true,
             RoleDashboards = true,
             LgpdConsent = true,
             UserManagement = true

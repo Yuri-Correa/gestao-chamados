@@ -7,7 +7,7 @@ public sealed class FeatureSet
     public bool Attachments { get; init; }
     public bool SlaOverdue { get; init; }
     public bool SlaConfiguration { get; init; }
-    public bool PdfReports { get; init; }
+    public bool Reports { get; init; }
     public bool RoleDashboards { get; init; }
     public bool LgpdConsent { get; init; }
     public bool UserManagement { get; init; }

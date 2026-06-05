@@ -82,6 +82,4 @@ Mobile/tablet: nav em **drawer**; perfil em **bottom sheet** separado do drawer.
 - [ ] Status do painel em português.
 - [ ] Admin multi: abas substituem título redundante da seção.
 
-## Handoff Shuri
-
 Implementado em `Layout.tsx`, `Layout.module.css`, `DashboardPage.tsx`, `index.css`.
