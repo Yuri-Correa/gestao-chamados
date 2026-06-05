@@ -445,6 +445,12 @@ Registro de decisões e armadilhas encontradas durante o desenvolvimento.
 - **Regra:** Checar permissão antes de qualquer `SaveChanges` em chamado.
 - **Teste:** `Comment_on_foreign_ticket_returns_not_found_or_forbidden_and_does_not_persist`
 
+### Painel: densidade responsiva — evitar “mar de branco”
+
+- **Problema:** KPIs sozinhos no topo com `max-width` fixo e sem painéis secundários deixam >70% da viewport vazia em desktop; parece layout quebrado.
+- **Regra:** Telas de dashboard devem usar **largura total** do conteúdo (`width: 100%`), grid de KPIs que **preenche a linha** e, no mínimo, painéis complementares (breakdown por status/prioridade + ações rápidas) quando a API fornece os dados.
+- **Teste:** `DashboardMetrics` renderiza KPIs + “Por status” + “Ações rápidas”; validar visualmente em ≥1024px que não há faixa vazia dominante à direita ou abaixo.
+
 ---
 
 ## 13. Equipe

@@ -47,8 +47,10 @@ Mobile/tablet: nav em **drawer**; perfil em **bottom sheet** separado do drawer.
 ### Painel (dashboard)
 
 - Header empilha em <768px; CTA "Ver chamados" largura total.
-- Cards KPI em 1 coluna no mobile.
-- Abas de perfil com scroll horizontal.
+- KPIs em grid que **ocupa 100% da largura** (3 ou 4 colunas conforme breakpoints).
+- **Sempre** exibir painéis secundários quando houver dados: por status, por prioridade, ações rápidas.
+- Evitar `max-width` estreito que deixa faixa vazia à direita em desktop amplo.
+- Área útil vertical: painéis em grid 1→2→3 colunas (768px / 1200px).
 
 ## 5. Design system (ajustes)
 
@@ -81,5 +83,6 @@ Mobile/tablet: nav em **drawer**; perfil em **bottom sheet** separado do drawer.
 - [ ] Accordion recursos fechado por padrão.
 - [ ] Status do painel em português.
 - [ ] Admin multi: abas substituem título redundante da seção.
+- [ ] Desktop amplo: KPIs e painéis preenchem largura; sem “mar de branco” dominante.
 
-Implementado em `Layout.tsx`, `Layout.module.css`, `DashboardPage.tsx`, `index.css`.
+Implementado em `Layout.tsx`, `Layout.module.css`, `DashboardPage.tsx`, `DashboardMetrics.tsx`, `index.css`.
