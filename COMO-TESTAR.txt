@@ -7,11 +7,15 @@ Pré-requisito: Docker ou .NET 8 + Node 20 + PostgreSQL 16
 ------------------
 Opção A — Docker (recomendado):
   docker compose up --build
+  # ou: .\scripts\start-local.ps1 -DockerAll
 
   Frontend: http://localhost:8080
   API/Swagger: http://localhost:5000/swagger
 
-Opção B — Local:
+Opção B — Script local (Postgres Docker + API; Vite em outro terminal):
+  .\scripts\start-local.ps1
+
+Opção C — Manual:
   docker compose up postgres -d
   dotnet run --project src/GestaoChamados.Api
   cd frontend && npm install && npm run dev

@@ -178,9 +178,6 @@ public class TicketService(AppDbContext db, SlaService sla, NotificationService 
         TrackChange(ticket, user.Id, "title", ticket.Title, req.Title);
         TrackChange(ticket, user.Id, "status", ticket.Status.ToString(), req.Status.ToString());
 
-        if (features.SlaOverdue == false)
-            req = req with { };
-
         ticket.Title = req.Title;
         ticket.Description = req.Description;
         ticket.Category = req.Category;
@@ -360,15 +357,21 @@ public class DashboardService(AppDbContext db, SlaService sla)
         var tickets = await query.ToListAsync(ct);
         await sla.RefreshOverdueFlagsAsync(tickets, features.SlaOverdue, ct);
 
+        var monthStart = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+
         return new DashboardDto(
             tickets.Count,
-            tickets.Count(t => t.Status is TicketStatus.Open or TicketStatus.InAnalysis or TicketStatus.InProgress),
+            tickets.Count(t => t.Status == TicketStatus.Open),
             tickets.Count(t => t.Status == TicketStatus.InAnalysis),
             tickets.Count(t => t.Status == TicketStatus.InProgress),
             tickets.Count(t => t.Status is TicketStatus.Closed or TicketStatus.Resolved),
+            tickets.Count(t =>
+                t.Status is TicketStatus.Closed or TicketStatus.Resolved &&
+                (t.ClosedAt ?? t.ResolvedAt) >= monthStart),
             features.SlaOverdue ? tickets.Count(t => t.IsOverdue) : 0,
             tickets.Count(t => t.Status == TicketStatus.WaitingClient),
             tickets.GroupBy(t => t.Category.ToString()).ToDictionary(g => g.Key, g => g.Count()),
-            tickets.GroupBy(t => t.Priority.ToString()).ToDictionary(g => g.Key, g => g.Count()));
+            tickets.GroupBy(t => t.Priority.ToString()).ToDictionary(g => g.Key, g => g.Count()),
+            tickets.GroupBy(t => t.Status.ToString()).ToDictionary(g => g.Key, g => g.Count()));
     }
 }

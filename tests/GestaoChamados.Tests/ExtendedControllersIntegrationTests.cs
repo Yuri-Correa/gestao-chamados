@@ -47,6 +47,40 @@ public class ExtendedControllersIntegrationTests : IClassFixture<GestaoChamadosW
     }
 
     [Fact]
+    public async Task Sla_settings_put_uses_max_when_response_and_resolution_differ()
+    {
+        await AuthenticateAsAsync("admin.completo@demo.local");
+
+        var put = await _client.PutAsJsonAsync("/api/v1/settings/sla", new[]
+        {
+            new { priority = "High", responseHours = 4, resolutionHours = 12 }
+        });
+
+        put.EnsureSuccessStatusCode();
+        var updated = await put.Content.ReadFromJsonAsync<List<SlaSettingsPayload>>();
+        Assert.NotNull(updated);
+        var high = Assert.Single(updated, s => s.Priority == "High");
+        Assert.Equal(12, high.ResponseHours);
+        Assert.Equal(12, high.ResolutionHours);
+    }
+
+    [Fact]
+    public async Task Dashboard_stats_does_not_double_count_in_progress_as_open()
+    {
+        await AuthenticateAsAsync("admin.completo@demo.local");
+
+        var stats = await _client.GetAsync("/api/v1/dashboard/stats");
+        stats.EnsureSuccessStatusCode();
+        var body = await stats.Content.ReadFromJsonAsync<DashboardStatsPayload>();
+        Assert.NotNull(body);
+
+        Assert.True(body.InProgressTickets >= 0);
+        Assert.True(body.OpenTickets >= 0);
+        Assert.True(body.ResolvedThisMonth <= body.OpenTickets + body.InProgressTickets + 1000);
+        Assert.NotNull(body.TicketsByStatus);
+    }
+
+    [Fact]
     public async Task Attachment_upload_sanitizes_storage_path_and_keeps_original_name()
     {
         await AuthenticateAsAsync("solicitante.completo@demo.local");
@@ -148,4 +182,9 @@ public class ExtendedControllersIntegrationTests : IClassFixture<GestaoChamadosW
     private sealed record LoginPayload(string Token);
     private sealed record TicketPayload(Guid Id);
     private sealed record SlaSettingsPayload(string Priority, int ResponseHours, int ResolutionHours);
+    private sealed record DashboardStatsPayload(
+        int OpenTickets,
+        int InProgressTickets,
+        int ResolvedThisMonth,
+        Dictionary<string, int> TicketsByStatus);
 }

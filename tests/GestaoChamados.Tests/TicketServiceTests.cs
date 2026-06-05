@@ -190,11 +190,13 @@ public class NotificationServiceTests
 public class DashboardServiceTests
 {
     [Fact]
-    public async Task GetAsync_returns_aggregates_for_admin()
+    public async Task GetAsync_counts_open_in_analysis_and_in_progress_separately()
     {
         await using var db = TestDb.Create();
         var admin = TestDb.AddUser(db, "dash@test.local", UserRole.Admin);
         TestDb.AddTicket(db, admin, status: TicketStatus.Open);
+        TestDb.AddTicket(db, admin, status: TicketStatus.InAnalysis);
+        TestDb.AddTicket(db, admin, status: TicketStatus.InProgress);
         TestDb.AddTicket(db, admin, status: TicketStatus.Closed);
 
         var svc = new DashboardService(db, new SlaService(db));
@@ -203,9 +205,39 @@ public class DashboardServiceTests
             DemoFeatureFlags.For(DemoScenario.Complete),
             CancellationToken.None);
 
-        Assert.Equal(2, dto.Total);
-        Assert.True(dto.Open >= 1);
-        Assert.True(dto.Closed >= 1);
+        Assert.Equal(4, dto.Total);
+        Assert.Equal(1, dto.Open);
+        Assert.Equal(1, dto.InAnalysis);
+        Assert.Equal(1, dto.InProgress);
+        Assert.Equal(1, dto.Closed);
+        Assert.Contains("Open", dto.ByStatus.Keys);
+        Assert.Contains("InProgress", dto.ByStatus.Keys);
+    }
+
+    [Fact]
+    public async Task GetAsync_resolved_this_month_excludes_older_closed_tickets()
+    {
+        await using var db = TestDb.Create();
+        var admin = TestDb.AddUser(db, "dash-month@test.local", UserRole.Admin);
+
+        var closedThisMonth = TestDb.AddTicket(db, admin, status: TicketStatus.Closed);
+        closedThisMonth.ClosedAt = DateTime.UtcNow;
+        closedThisMonth.ResolvedAt = DateTime.UtcNow;
+
+        var closedLastMonth = TestDb.AddTicket(db, admin, status: TicketStatus.Resolved);
+        closedLastMonth.ClosedAt = DateTime.UtcNow.AddMonths(-1);
+        closedLastMonth.ResolvedAt = DateTime.UtcNow.AddMonths(-1);
+
+        await db.SaveChangesAsync();
+
+        var svc = new DashboardService(db, new SlaService(db));
+        var dto = await svc.GetAsync(
+            new UserClaims(admin.Id, admin.Email, admin.Name, admin.Role, admin.DemoScenario),
+            DemoFeatureFlags.For(DemoScenario.Complete),
+            CancellationToken.None);
+
+        Assert.Equal(2, dto.Closed);
+        Assert.Equal(1, dto.ResolvedThisMonth);
     }
 }
 

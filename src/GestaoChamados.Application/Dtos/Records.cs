@@ -60,10 +60,12 @@ public record DashboardDto(
     int InAnalysis,
     int InProgress,
     int Closed,
+    int ResolvedThisMonth,
     int Overdue,
     int WaitingClient,
     Dictionary<string, int> ByCategory,
-    Dictionary<string, int> ByPriority);
+    Dictionary<string, int> ByPriority,
+    Dictionary<string, int> ByStatus);
 
 public record NotificationDto(Guid Id, string Title, string Message, bool IsRead, DateTime CreatedAt, Guid? TicketId);
 public record SlaSettingDto(TicketPriority Priority, int Hours);

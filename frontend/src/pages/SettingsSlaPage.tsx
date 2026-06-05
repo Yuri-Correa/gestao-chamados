@@ -33,13 +33,11 @@ export function SettingsSlaPage() {
     return <Navigate to="/" replace />
   }
 
-  const updateSetting = (
-    priority: TicketPriority,
-    field: 'responseHours' | 'resolutionHours',
-    value: number,
-  ) => {
+  const updateHours = (priority: TicketPriority, value: number) => {
     setSettings((prev) =>
-      prev.map((s) => (s.priority === priority ? { ...s, [field]: value } : s)),
+      prev.map((s) =>
+        s.priority === priority ? { ...s, responseHours: value, resolutionHours: value } : s,
+      ),
     )
   }
 
@@ -74,7 +72,8 @@ export function SettingsSlaPage() {
         <div>
           <h2>Configuração SLA</h2>
           <p className="page-subtitle">
-            Defina prazos de resposta e resolução por prioridade (somente admin — Completo)
+            Prazo de resolução por prioridade (horas). Um valor único alimenta resposta e resolução no
+            backend.
           </p>
         </div>
       </div>
@@ -88,17 +87,17 @@ export function SettingsSlaPage() {
             <thead>
               <tr>
                 <th>Prioridade</th>
-                <th>Resposta (horas)</th>
-                <th>Resolução (horas)</th>
+                <th>Prazo SLA (horas)</th>
               </tr>
             </thead>
             <tbody>
               {priorities.map((priority) => {
                 const setting = settings.find((s) => s.priority === priority) ?? {
                   priority,
-                  responseHours: 8,
+                  responseHours: 24,
                   resolutionHours: 24,
                 }
+                const hours = setting.resolutionHours ?? setting.responseHours ?? 24
                 return (
                   <tr key={priority}>
                     <td>
@@ -111,21 +110,8 @@ export function SettingsSlaPage() {
                         type="number"
                         min={1}
                         className="input-number"
-                        value={setting.responseHours}
-                        onChange={(e) =>
-                          updateSetting(priority, 'responseHours', Number(e.target.value))
-                        }
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="number"
-                        min={1}
-                        className="input-number"
-                        value={setting.resolutionHours}
-                        onChange={(e) =>
-                          updateSetting(priority, 'resolutionHours', Number(e.target.value))
-                        }
+                        value={hours}
+                        onChange={(e) => updateHours(priority, Number(e.target.value))}
                       />
                     </td>
                   </tr>

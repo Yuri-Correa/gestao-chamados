@@ -150,27 +150,6 @@ public class NotificationsController(NotificationService notifications) : Contro
 }
 
 [ApiController]
-[Route("api/v1/sla")]
-[Authorize]
-public class SlaController(SlaService sla) : ControllerBase
-{
-    [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<SlaSettingDto>>> Get(CancellationToken ct)
-    {
-        HttpContext.EnsureFeature(f => f.SlaConfiguration, "Configuração de SLA disponível apenas no cenário Completo.");
-        return Ok(await sla.GetSettingsAsync(ct));
-    }
-
-    [HttpPut]
-    public async Task<IActionResult> Update([FromBody] List<SlaSettingDto> settings, CancellationToken ct)
-    {
-        HttpContext.EnsureFeature(f => f.SlaConfiguration, "Configuração de SLA disponível apenas no cenário Completo.");
-        await sla.UpdateSettingsAsync(settings, ct);
-        return NoContent();
-    }
-}
-
-[ApiController]
 [Route("api/v1/privacy")]
 public class PrivacyController(AppDbContext db) : ControllerBase
 {

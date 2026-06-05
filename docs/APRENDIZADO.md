@@ -22,6 +22,24 @@ Formato:
 - **Regra:** Endpoints consumidos pelo frontend devem aceitar payload compatível com a UI e devolver formato consistente para atualização imediata de estado (PUT idempotente + resposta JSON quando a tela depende do retorno).
 - **Teste:** `Sla_settings_put_accepts_frontend_payload_and_returns_updated_list` valida PUT/GET em `/api/v1/settings/sla` com payload do frontend.
 
+### 2026-06-05 — SLA UI: um campo quando o domínio tem um valor
+- **Erro:** Tela SLA exibia colunas separadas (resposta/resolução) com defaults 8/24; backend rejeitava valores diferentes com 400.
+- **Causa:** UI modelada para dois prazos enquanto o domínio persiste apenas `Hours`.
+- **Regra:** UI deve refletir o modelo de domínio; se houver payload legado com dois campos, normalizar no backend (ex.: `Max`) em vez de falhar.
+- **Teste:** `Sla_settings_put_uses_max_when_response_and_resolution_differ` e coluna única em `SettingsSlaPage.tsx`.
+
+### 2026-06-05 — Dashboard: métricas sem double counting
+- **Erro:** `openTickets` incluía InProgress/InAnalysis e `inProgressTickets` somava de novo; `resolvedThisMonth` contava todo histórico fechado.
+- **Causa:** Agregação reutilizava contagem “ativos” como “abertos” e não filtrava por mês.
+- **Regra:** Cada métrica do painel deve ter definição única documentada; `open` = status Open; em andamento = InAnalysis + InProgress; resolvidos no mês = filtro por `ClosedAt`/`ResolvedAt`.
+- **Teste:** `GetAsync_counts_open_in_analysis_and_in_progress_separately`, `GetAsync_resolved_this_month_excludes_older_closed_tickets`.
+
+### 2026-06-05 — Endpoints duplicados confundem contrato
+- **Erro:** `/api/v1/sla` e `/api/v1/settings/sla` coexistiam com comportamentos distintos.
+- **Causa:** Evolução paralela sem deprecação.
+- **Regra:** Um único endpoint canônico por recurso consumido pelo frontend; remover duplicatas legadas.
+- **Teste:** Frontend e integração usam apenas `/api/v1/settings/sla`.
+
 ### 2026-06-05 — Anexos: nunca confiar no nome do arquivo de upload
 - **Erro:** Upload usava `file.FileName` diretamente no caminho físico, permitindo tentativa de path traversal.
 - **Causa:** Falta de normalização/isolamento do nome original versus nome persistido em disco.

@@ -145,14 +145,9 @@ public class DashboardStatsController(DashboardService dashboard) : ControllerBa
         {
             openTickets = dto.Open,
             inProgressTickets = dto.InAnalysis + dto.InProgress,
-            resolvedThisMonth = dto.Closed,
+            resolvedThisMonth = dto.ResolvedThisMonth,
             overdueTickets = dto.Overdue,
-            ticketsByStatus = new Dictionary<string, int>
-            {
-                ["Open"] = dto.Open,
-                ["Closed"] = dto.Closed,
-                ["WaitingClient"] = dto.WaitingClient
-            },
+            ticketsByStatus = dto.ByStatus,
             ticketsByPriority = dto.ByPriority
         });
     }
@@ -181,10 +176,10 @@ public class SettingsSlaController(SlaService sla) : ControllerBase
         var mapped = new List<SlaSettingDto>(settings.Count);
         foreach (var setting in settings)
         {
-            if (setting.ResponseHours.HasValue && setting.ResolutionHours.HasValue && setting.ResponseHours != setting.ResolutionHours)
-                return BadRequest(new { message = $"Horas de SLA conflitantes para prioridade {setting.Priority}." });
-
             var hours = setting.ResponseHours ?? setting.ResolutionHours ?? setting.Hours;
+            if (setting.ResponseHours.HasValue && setting.ResolutionHours.HasValue)
+                hours = Math.Max(setting.ResponseHours.Value, setting.ResolutionHours.Value);
+
             if (!hours.HasValue || hours <= 0)
                 return BadRequest(new { message = $"Horas de SLA inválidas para prioridade {setting.Priority}." });
 
