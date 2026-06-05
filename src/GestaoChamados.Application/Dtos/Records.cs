@@ -1,0 +1,71 @@
+using GestaoChamados.Domain.Enums;
+using GestaoChamados.Domain.Features;
+
+namespace GestaoChamados.Application.Dtos;
+
+public record LoginRequest(string Email, string Password);
+public record LoginResponse(string Token, UserMeResponse User);
+
+public record UserMeResponse(
+    Guid Id,
+    string Name,
+    string Email,
+    UserRole Role,
+    DemoScenario DemoScenario,
+    FeatureSet Features,
+    bool ConsentGiven);
+
+public record TicketListItemDto(
+    Guid Id,
+    int Number,
+    string Title,
+    TicketCategory Category,
+    TicketPriority Priority,
+    TicketStatus Status,
+    string RequesterName,
+    string? AssigneeName,
+    DateTime OpenedAt,
+    bool IsOverdue);
+
+public record TicketDetailDto(
+    Guid Id,
+    int Number,
+    string Title,
+    string Description,
+    TicketCategory Category,
+    TicketPriority Priority,
+    TicketStatus Status,
+    Guid RequesterId,
+    string RequesterName,
+    Guid? AssigneeId,
+    string? AssigneeName,
+    DateTime OpenedAt,
+    DateTime? ClosedAt,
+    bool IsOverdue,
+    IReadOnlyList<CommentDto> Comments,
+    IReadOnlyList<HistoryDto> History,
+    IReadOnlyList<AttachmentDto> Attachments);
+
+public record CommentDto(Guid Id, string AuthorName, string Content, DateTime CreatedAt);
+public record HistoryDto(string Action, string? OldValue, string? NewValue, string UserName, DateTime CreatedAt);
+public record AttachmentDto(Guid Id, string FileName, long SizeBytes, DateTime CreatedAt);
+
+public record CreateTicketRequest(string Title, string Description, TicketCategory Category, TicketPriority Priority);
+public record UpdateTicketRequest(string Title, string Description, TicketCategory Category, TicketPriority Priority, TicketStatus Status, Guid? AssigneeId);
+public record CreateCommentRequest(string Content);
+
+public record DashboardDto(
+    int Total,
+    int Open,
+    int Closed,
+    int Overdue,
+    int WaitingClient,
+    Dictionary<string, int> ByCategory,
+    Dictionary<string, int> ByPriority);
+
+public record NotificationDto(Guid Id, string Title, string Message, bool IsRead, DateTime CreatedAt, Guid? TicketId);
+public record SlaSettingDto(TicketPriority Priority, int Hours);
+public record PrivacyPolicyDto(string Content, DateTime UpdatedAt);
+public record ConsentRequest(bool Accepted);
+public record ForgotPasswordRequest(string Email);
+public record ResetPasswordRequest(string Token, string NewPassword);
