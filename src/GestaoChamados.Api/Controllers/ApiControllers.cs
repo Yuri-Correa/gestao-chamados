@@ -1,4 +1,5 @@
 using GestaoChamados.Application.Dtos;
+using GestaoChamados.Domain.Enums;
 using GestaoChamados.Infrastructure.Data;
 using GestaoChamados.Infrastructure.Seed;
 using GestaoChamados.Infrastructure.Security;
@@ -72,10 +73,14 @@ public class AuthController(AuthService auth) : ControllerBase
 public class TicketsController(TicketService tickets) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<TicketListItemDto>>> List([FromQuery] string? search, CancellationToken ct)
+    public async Task<ActionResult<IReadOnlyList<TicketListItemDto>>> List(
+        [FromQuery] string? search,
+        [FromQuery] TicketCategory? category,
+        [FromQuery] TicketStatus? status,
+        CancellationToken ct)
     {
         var user = HttpContext.GetCurrentUser();
-        return Ok(await tickets.ListAsync(user, search, ct));
+        return Ok(await tickets.ListAsync(user, search, category, status, ct));
     }
 
     [HttpGet("{id:guid}")]

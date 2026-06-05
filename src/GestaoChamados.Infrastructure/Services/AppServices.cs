@@ -74,7 +74,12 @@ public class AuthService(AppDbContext db, IConfiguration config, ILogger<AuthSer
 
 public class TicketService(AppDbContext db, SlaService sla, NotificationService notifications)
 {
-    public async Task<IReadOnlyList<TicketListItemDto>> ListAsync(UserClaims user, string? search, CancellationToken ct = default)
+    public async Task<IReadOnlyList<TicketListItemDto>> ListAsync(
+        UserClaims user,
+        string? search,
+        TicketCategory? category,
+        TicketStatus? status,
+        CancellationToken ct = default)
     {
         var query = db.Tickets
             .Include(t => t.Requester)
@@ -95,6 +100,12 @@ public class TicketService(AppDbContext db, SlaService sla, NotificationService 
                 t.Title.ToLower().Contains(term) ||
                 t.Number.ToString().Contains(term));
         }
+
+        if (category.HasValue)
+            query = query.Where(t => t.Category == category.Value);
+
+        if (status.HasValue)
+            query = query.Where(t => t.Status == status.Value);
 
         var features = DemoFeatureFlags.For(user.DemoScenario);
         var items = await query.OrderByDescending(t => t.OpenedAt).Take(100).ToListAsync(ct);
