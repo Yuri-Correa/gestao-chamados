@@ -1,20 +1,29 @@
 :root {
-  --bg-page: #f1f5f9;
-  --bg-surface: #ffffff;
-  --bg-muted: #f8fafc;
+  color-scheme: light;
+  --bg-page: #dfe6ef;
+  --bg-surface: #eef2f7;
+  --bg-muted: #e4eaf2;
   --bg-sidebar: #0f172a;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #94a3b8;
+  --bg-auth-gradient: linear-gradient(145deg, #c8d4e4 0%, #b0c0d4 45%, #c5d0de 100%);
+  --text-primary: #1a2332;
+  --text-secondary: #4a5d73;
+  --text-muted: #6b7c92;
   --text-on-sidebar: #f8fafc;
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --border-subtle: #c5d0de;
+  --border-strong: #a8b8cc;
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
   --accent-muted: #3b82f6;
-  --accent-light: #eff6ff;
-  --accent-ring: rgba(37, 99, 235, 0.25);
-  --shadow-lg: 0 20px 40px rgba(15, 23, 42, 0.15);
+  --accent-light: #dbeafe;
+  --accent-ring: rgba(37, 99, 235, 0.28);
+  --shadow-sm: 0 1px 3px rgba(26, 35, 50, 0.08);
+  --shadow-lg: 0 20px 40px rgba(15, 23, 42, 0.12);
+  --alert-error-bg: #fce8e8;
+  --alert-error-text: #9f1239;
+  --alert-error-border: #f5c2c7;
+  --alert-success-bg: #e3f5ec;
+  --alert-success-text: #047857;
+  --alert-success-border: #a7e3c9;
   --radius: 10px;
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   line-height: 1.5;
@@ -24,6 +33,34 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg-page: #121820;
+  --bg-surface: #1a2332;
+  --bg-muted: #151d29;
+  --bg-sidebar: #0b1018;
+  --bg-auth-gradient: linear-gradient(145deg, #0a0e14 0%, #141c28 45%, #0f141c 100%);
+  --text-primary: #e7edf4;
+  --text-secondary: #9aa8bc;
+  --text-muted: #6d7d92;
+  --text-on-sidebar: #e7edf4;
+  --border-subtle: #2a3544;
+  --border-strong: #3d4d62;
+  --accent: #5b9aff;
+  --accent-hover: #7eb3ff;
+  --accent-muted: #4a8ae6;
+  --accent-light: rgba(91, 154, 255, 0.14);
+  --accent-ring: rgba(91, 154, 255, 0.35);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 20px 40px rgba(0, 0, 0, 0.45);
+  --alert-error-bg: #3d1f28;
+  --alert-error-text: #fca5a5;
+  --alert-error-border: #7f1d1d;
+  --alert-success-bg: #143028;
+  --alert-success-text: #6ee7b7;
+  --alert-success-border: #065f46;
 }
 
 *,
@@ -199,15 +236,15 @@ a {
 }
 
 .alert-error {
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
+  background: var(--alert-error-bg);
+  color: var(--alert-error-text);
+  border: 1px solid var(--alert-error-border);
 }
 
 .alert-success {
-  background: #ecfdf5;
-  color: #047857;
-  border: 1px solid #a7f3d0;
+  background: var(--alert-success-bg);
+  color: var(--alert-success-text);
+  border: 1px solid var(--alert-success-border);
 }
 
 /* Badges */

@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
+import { ThemeToggle } from '../components/ThemeToggle/ThemeToggle'
 import styles from './LoginPage.module.css'
 
 export function ForgotPasswordPage() {
@@ -22,6 +23,9 @@ export function ForgotPasswordPage() {
 
   return (
     <div className={styles.page}>
+      <div className={styles.themeFab}>
+        <ThemeToggle variant="auth" />
+      </div>
       <form className={styles.card} onSubmit={handleSubmit}>
         <h1>Recuperar senha</h1>
         <p className={styles.subtitle}>Informe seu e-mail cadastrado</p>

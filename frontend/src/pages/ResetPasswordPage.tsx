@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
+import { ThemeToggle } from '../components/ThemeToggle/ThemeToggle'
 import styles from './LoginPage.module.css'
 
 export function ResetPasswordPage() {
@@ -23,6 +24,9 @@ export function ResetPasswordPage() {
 
   return (
     <div className={styles.page}>
+      <div className={styles.themeFab}>
+        <ThemeToggle variant="auth" />
+      </div>
       <form className={styles.card} onSubmit={handleSubmit}>
         <h1>Nova senha</h1>
         {!token && <div className="alert alert-error">Token ausente na URL.</div>}

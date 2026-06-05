@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { demoAccountGroups, demoPassword } from '../config/demoAccounts'
+import { ThemeToggle } from '../components/ThemeToggle/ThemeToggle'
 import styles from './LoginPage.module.css'
 
 export function LoginPage() {
@@ -38,6 +39,9 @@ export function LoginPage() {
 
   return (
     <div className={styles.page}>
+      <div className={styles.themeFab}>
+        <ThemeToggle variant="auth" />
+      </div>
       <div className={styles.card}>
         <header className={styles.header}>
           <div className={styles.logo}>GC</div>

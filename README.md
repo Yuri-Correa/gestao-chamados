@@ -451,6 +451,12 @@ Registro de decisões e armadilhas encontradas durante o desenvolvimento.
 - **Regra:** Telas de dashboard devem usar **largura total** do conteúdo (`width: 100%`), grid de KPIs que **preenche a linha** e, no mínimo, painéis complementares (breakdown por status/prioridade + ações rápidas) quando a API fornece os dados.
 - **Teste:** `DashboardMetrics` renderiza KPIs + “Por status” + “Ações rápidas”; validar visualmente em ≥1024px que não há faixa vazia dominante à direita ou abaixo.
 
+### UI: tema claro suave e modo escuro
+
+- **Problema:** Fundo branco puro (`#fff`) causa fadiga; ausência de tema escuro.
+- **Regra:** Tokens em `index.css` — claro com cinza-azulado (`--bg-page`, `--bg-surface`); escuro via `data-theme="dark"`. Toggle na topbar (antes de notificações) e no login (canto superior direito). Persistir em `localStorage`.
+- **Teste:** `ThemeToggle` alterna tema e persiste `gc-theme`.
+
 ---
 
 ## 13. Equipe

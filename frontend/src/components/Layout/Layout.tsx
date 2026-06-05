@@ -10,6 +10,7 @@ import { useAuth } from '../../context/AuthContext'
 import type { DemoScenario } from '../../types'
 import type { FeatureFlags } from '../../features/featureGates'
 import { roleLabels, scenarioLabels } from '../../utils/labels'
+import { ThemeToggle } from '../ThemeToggle/ThemeToggle'
 import styles from './Layout.module.css'
 
 const featureLabels: { key: keyof FeatureFlags; label: string }[] = [
@@ -310,6 +311,7 @@ export function Layout() {
             <h1 className={styles.pageTitle}>Gestão de Chamados</h1>
           </div>
           <div className={styles.topbarActions}>
+            <ThemeToggle />
             {canNotifications && (
               <NavLink to="/notifications" className={styles.iconBtn} title="Notificações">
                 🔔
