@@ -75,6 +75,8 @@ Cobertura (demo):
 
 Detalhes em [docs/COVERAGE.md](./docs/COVERAGE.md).
 
+Entrega completa: [docs/ENTREGA.md](./docs/ENTREGA.md).
+
 ## Migrations (PostgreSQL)
 
 A API aplica migrations automaticamente na subida (`MigrateAsync`). Para desenvolvimento:

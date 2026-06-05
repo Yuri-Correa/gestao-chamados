@@ -152,7 +152,7 @@ internal static class TestDb
         return new AppDbContext(options);
     }
 
-    public static User AddUser(AppDbContext db, string email)
+    public static User AddUser(AppDbContext db, string email, UserRole role = UserRole.Admin)
     {
         var user = new User
         {
@@ -160,7 +160,7 @@ internal static class TestDb
             Name = "Test",
             Email = email,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(Password),
-            Role = UserRole.Admin,
+            Role = role,
             DemoScenario = DemoScenario.Complete
         };
         db.Users.Add(user);

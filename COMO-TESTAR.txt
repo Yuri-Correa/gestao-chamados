@@ -38,7 +38,9 @@ Na tela de login use os atalhos por cenário.
 [ ] Detalhe: comentário, mudar status (fechar, cancelar, reabrir)
 [ ] Notificações (Recomendado/Completo)
 [ ] Relatório PDF (Recomendado/Completo) — download com métricas
-[ ] Usuários — soft delete como admin.completo@demo.local
+[ ] Usuários — criar, editar, excluir (soft) como admin.completo@demo.local
+[ ] Editar chamado e atribuir responsável (admin/atendente)
+[ ] Anexos — upload na tela de detalhe (Completo)
 [ ] SLA e LGPD — apenas Completo
 
 4) Testes automatizados

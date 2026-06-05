@@ -52,6 +52,19 @@ public class DemoFeatureFlagsTests
     }
 
     [Fact]
+    public void Recommended_enables_notifications_and_pdf_only()
+    {
+        var flags = DemoFeatureFlags.For(DemoScenario.Recommended);
+        Assert.True(flags.InAppNotifications);
+        Assert.True(flags.PdfReports);
+        Assert.True(flags.RoleDashboards);
+        Assert.False(flags.EmailNotifications);
+        Assert.False(flags.Attachments);
+        Assert.False(flags.UserManagement);
+        Assert.Equal("Recomendado", flags.ScenarioLabel);
+    }
+
+    [Fact]
     public void Resolve_defaults_to_complete_when_null()
     {
         Assert.Equal(DemoScenario.Complete, DemoFeatureFlags.Resolve(null));

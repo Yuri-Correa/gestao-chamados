@@ -1,9 +1,9 @@
-# Cobertura de testes (demo)
+# Cobertura de testes
 
 ## Escopo elegível
 
-- **Incluído:** `GestaoChamados.Domain`, `GestaoChamados.Infrastructure` (serviços)
-- **Excluído:** `GestaoChamados.Api` (controllers/integration via WebApplicationFactory), seed demo, migrations
+- **Incluído:** `GestaoChamados.Domain`, `GestaoChamados.Infrastructure` (serviços, reports)
+- **Excluído:** `GestaoChamados.Api` (controllers cobertos por integração), seed demo, migrations
 
 ## Executar
 
@@ -11,14 +11,8 @@
 .\scripts\run-coverage.ps1
 ```
 
-Ou:
+## Meta
 
-```bash
-dotnet test --collect:"XPlat Code Coverage" --settings coverage.runsettings
-```
+≥ **90%** de cobertura de linha no **Domain** e serviços testados (`AuthService`, `SlaService`, `UserAdminService`, `EmailService`, `TicketReportPdfGenerator`).
 
-## Meta demo
-
-≥ **90%** de cobertura de linha no **Domain** (`DemoFeatureFlags`, enums) e serviços unitários testados (`AuthService`, `SlaService`).
-
-Integração (`AuthIntegrationTests`, `TicketsIntegrationTests`) valida fluxos HTTP sem entrar na métrica de cobertura unitária.
+Integração cobre auth, chamados, usuários e feature gates via HTTP.
