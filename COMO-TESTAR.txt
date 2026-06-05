@@ -1,3 +1,0 @@
-> **Documentação consolidada em [README.md](./README.md#5-checklist-de-homologação).**
-
-Este arquivo permanece como atalho legado para `COMO-TESTAR.txt`.

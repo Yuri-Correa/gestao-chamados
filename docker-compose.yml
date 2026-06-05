@@ -25,7 +25,7 @@ services:
       Jwt__Key: gestao-chamados-dev-key-min-32-chars!!
       Jwt__Issuer: GestaoChamados
       Jwt__Audience: GestaoChamados
-      App__ResetPasswordBaseUrl: http://localhost:8080/reset-password
+      App__ResetPasswordBaseUrl: http://127.0.0.1:8080/reset-password
       Smtp__Host: ""
       Smtp__Port: "587"
       Smtp__From: noreply@demo.local
