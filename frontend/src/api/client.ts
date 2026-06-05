@@ -149,16 +149,6 @@ export const api = {
 
   reports: {
     overview: () => request<ReportsOverview>('/reports/overview'),
-    downloadPdf: async (): Promise<Blob> => {
-      const token = getStoredToken()
-      const response = await fetch(buildUrl('/reports/tickets.pdf'), {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      })
-      if (!response.ok) {
-        throw new Error('Falha ao gerar relatório PDF')
-      }
-      return response.blob()
-    },
   },
 
   settings: {

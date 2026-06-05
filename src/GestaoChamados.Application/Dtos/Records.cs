@@ -86,7 +86,9 @@ public record ClientReportTicketDto(
     TicketStatus Status,
     TicketPriority Priority,
     DateTime OpenedAt,
-    string? AssigneeName);
+    string? AssigneeName,
+    string? ClientOrganizationName = null,
+    string? ClientDocumentNumber = null);
 
 public record ClientReportGroupDto(
     string DocumentType,
@@ -104,7 +106,8 @@ public record AnalystReportRowDto(
     int OpenCount,
     int InProgressCount,
     int ResolvedCount,
-    int TotalCount);
+    int TotalCount,
+    IReadOnlyList<ClientReportTicketDto> Tickets);
 
 public record ReportsOverviewDto(
     IReadOnlyList<ClientReportGroupDto> Clients,

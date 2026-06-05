@@ -36,7 +36,7 @@ Sistema web de abertura e gerenciamento de chamados técnicos — **versão Comp
 | **Perfis** | Administrador, Atendente (analista), Solicitante (cliente) |
 | **Cenários demo** | Essencial / Recomendado / Completo — mesmo código, visibilidade diferente |
 | **Notificações** | In-app (Recomendado e Completo) |
-| **Relatórios** | Por cliente (CNPJ/documento), por analista, PDF com escopo por perfil |
+| **Relatórios** | Por cliente (CNPJ/documento) e por analista, com filtros na tela |
 | **SLA** | Configuração por prioridade e badges de atraso (Completo) |
 | **Anexos** | Upload PDF/imagem (Completo) |
 | **LGPD** | Consentimento (Completo) |
@@ -162,7 +162,7 @@ Na tela de login há atalhos agrupados por cenário.
 | Painel único | ✅ | — | — |
 | Painéis por perfil | — | ✅ | ✅ |
 | Notificações in-app | — | ✅ | ✅ |
-| Relatórios (tela + PDF) | — | ✅ | ✅ |
+| Relatórios (tela com filtros) | — | ✅ | ✅ |
 | E-mail (log ou SMTP) | — | — | ✅ |
 | Anexos | — | — | ✅ |
 | SLA configurável + atraso | — | — | ✅ |
@@ -188,9 +188,9 @@ Use o perfil **Completo** (`admin.completo@demo.local` / `Demo@123`) e marque:
 - [ ] Detalhe: comentário, mudar status (fechar, cancelar, reabrir)
 - [ ] Notificações (Recomendado/Completo)
 - [ ] **Relatórios** (`/reports`, Recomendado/Completo):
-  - Solicitante: chamados por CNPJ/documento (somente os seus)
-  - Atendente: indicadores + clientes atendidos (somente atribuídos a você)
-  - Admin: todos os clientes, todos os analistas + PDF
+  - Filtro **Tipo:** Cliente ou Analista (admin/atendente)
+  - Filtro **CNPJ/documento** (cliente) ou **nome** (analista)
+  - Solicitante: apenas visão cliente com CNPJ/documento
 - [ ] Usuários — criar, editar, excluir (soft) como admin Completo
 - [ ] Editar chamado e atribuir responsável
 - [ ] Anexos — upload na tela de detalhe (Completo)
@@ -220,7 +220,7 @@ Observe: HTTP, e-mails demo, reset de senha, erros `403` por cenário.
 | Recuperação de senha | ✅ |
 | Anexos (upload API + UI) | ✅ |
 | SLA configurável + badges atraso | ✅ |
-| Relatórios por perfil + PDF (QuestPDF) | ✅ |
+| Relatórios por perfil com filtros (tela) | ✅ |
 | Dashboard por perfil | ✅ |
 | LGPD consentimento | ✅ |
 | Admin usuários (CRUD + soft delete) | ✅ |
@@ -287,7 +287,7 @@ Base: `/api/v1` · Documentação interativa: http://127.0.0.1:5000/swagger/inde
 | `/tickets/{id}/attachments` | POST | Completo; path sanitizado |
 | `/dashboard/stats` | GET | Métricas por perfil |
 | `/notifications` | GET, PATCH | Recomendado/Completo |
-| `/reports/overview`, `/reports/tickets.pdf` | GET | Escopo por perfil |
+| `/reports/overview` | GET | Escopo por perfil; filtros no frontend |
 | `/settings/sla` | GET, PUT | Completo |
 | `/users` | GET, POST, PUT, DELETE | Admin Completo |
 | `/lgpd/consent` | GET, POST | Completo |

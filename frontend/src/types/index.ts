@@ -127,6 +127,8 @@ export interface ClientReportTicket {
   priority: TicketPriority
   openedAt: string
   assigneeName?: string | null
+  clientOrganizationName?: string | null
+  clientDocumentNumber?: string | null
 }
 
 export interface ClientReportGroup {
@@ -147,6 +149,7 @@ export interface AnalystReportRow {
   inProgressCount: number
   resolvedCount: number
   totalCount: number
+  tickets: ClientReportTicket[]
 }
 
 export interface ReportsOverview {

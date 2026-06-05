@@ -1,12 +1,18 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Navigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { useAuth } from '../context/AuthContext'
-import type { AnalystReportRow, ClientReportGroup, ReportsOverview } from '../types'
+import type {
+  AnalystReportRow,
+  ClientReportGroup,
+  ClientReportTicket,
+  ReportsOverview,
+  UserRole,
+} from '../types'
 import { ticketPriorityLabels, ticketStatusLabels } from '../utils/labels'
 
-type AdminTab = 'clients' | 'analysts' | 'pdf'
+type ReportViewType = 'client' | 'analyst'
 
 function documentTypeLabel(value: string): string {
   switch (value) {
@@ -17,6 +23,10 @@ function documentTypeLabel(value: string): string {
     default:
       return 'Documento'
   }
+}
+
+function clientGroupKey(group: ClientReportGroup): string {
+  return `${group.documentType}:${group.documentNumber}`
 }
 
 function StatCards({ open, inProgress, resolved }: { open: number; inProgress: number; resolved: number }) {
@@ -38,14 +48,65 @@ function StatCards({ open, inProgress, resolved }: { open: number; inProgress: n
   )
 }
 
-function ClientGroupsTable({
+function TicketHistoryTable({
+  tickets,
+  showAssignee,
+  showClient,
+}: {
+  tickets: ClientReportTicket[]
+  showAssignee: boolean
+  showClient: boolean
+}) {
+  if (tickets.length === 0) {
+    return <p className="page-subtitle">Nenhum chamado neste filtro.</p>
+  }
+
+  return (
+    <div className="table-wrap">
+      <table className="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Título</th>
+            <th>Status</th>
+            <th>Prioridade</th>
+            {showClient && <th>Cliente</th>}
+            {showClient && <th>CNPJ / documento</th>}
+            {showAssignee && <th>Atendente</th>}
+            <th>Aberto em</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {tickets.map((ticket) => (
+            <tr key={ticket.id}>
+              <td>{ticket.number}</td>
+              <td>{ticket.title}</td>
+              <td>{ticketStatusLabels[ticket.status]}</td>
+              <td>{ticketPriorityLabels[ticket.priority]}</td>
+              {showClient && <td>{ticket.clientOrganizationName ?? '—'}</td>}
+              {showClient && <td>{ticket.clientDocumentNumber ?? '—'}</td>}
+              {showAssignee && <td>{ticket.assigneeName ?? '—'}</td>}
+              <td>{new Date(ticket.openedAt).toLocaleString('pt-BR')}</td>
+              <td>
+                <Link to={`/tickets/${ticket.id}`} className="btn btn-secondary btn-sm">
+                  Ver
+                </Link>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function ClientSummaryTable({
   groups,
   emptyMessage,
-  showAssignee,
 }: {
   groups: ClientReportGroup[]
   emptyMessage: string
-  showAssignee: boolean
 }) {
   const [expanded, setExpanded] = useState<string | null>(null)
 
@@ -59,7 +120,7 @@ function ClientGroupsTable({
         <thead>
           <tr>
             <th>Organização</th>
-            <th>Documento</th>
+            <th>CNPJ / documento</th>
             <th>Abertos</th>
             <th>Em andamento</th>
             <th>Resolvidos</th>
@@ -69,7 +130,7 @@ function ClientGroupsTable({
         </thead>
         <tbody>
           {groups.map((group) => {
-            const key = `${group.documentType}:${group.documentNumber}`
+            const key = clientGroupKey(group)
             const isOpen = expanded === key
             return (
               <Fragment key={key}>
@@ -89,43 +150,14 @@ function ClientGroupsTable({
                       className="btn btn-secondary btn-sm"
                       onClick={() => setExpanded(isOpen ? null : key)}
                     >
-                      {isOpen ? 'Ocultar' : 'Histórico'}
+                      {isOpen ? 'Ocultar' : 'Chamados'}
                     </button>
                   </td>
                 </tr>
                 {isOpen && (
                   <tr>
                     <td colSpan={7} className="report-detail-cell">
-                      <table className="data-table nested-table">
-                        <thead>
-                          <tr>
-                            <th>#</th>
-                            <th>Título</th>
-                            <th>Status</th>
-                            <th>Prioridade</th>
-                            {showAssignee && <th>Atendente</th>}
-                            <th>Aberto em</th>
-                            <th />
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {group.tickets.map((ticket) => (
-                            <tr key={ticket.id}>
-                              <td>{ticket.number}</td>
-                              <td>{ticket.title}</td>
-                              <td>{ticketStatusLabels[ticket.status]}</td>
-                              <td>{ticketPriorityLabels[ticket.priority]}</td>
-                              {showAssignee && <td>{ticket.assigneeName ?? '—'}</td>}
-                              <td>{new Date(ticket.openedAt).toLocaleString('pt-BR')}</td>
-                              <td>
-                                <Link to={`/tickets/${ticket.id}`} className="btn btn-secondary btn-sm">
-                                  Ver
-                                </Link>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                      <TicketHistoryTable tickets={group.tickets} showAssignee showClient={false} />
                     </td>
                   </tr>
                 )}
@@ -138,7 +170,15 @@ function ClientGroupsTable({
   )
 }
 
-function AnalystsTable({ rows, emptyMessage }: { rows: AnalystReportRow[]; emptyMessage: string }) {
+function AnalystSummaryTable({
+  rows,
+  emptyMessage,
+}: {
+  rows: AnalystReportRow[]
+  emptyMessage: string
+}) {
+  const [expanded, setExpanded] = useState<string | null>(null)
+
   if (rows.length === 0) {
     return <p className="page-subtitle">{emptyMessage}</p>
   }
@@ -152,23 +192,58 @@ function AnalystsTable({ rows, emptyMessage }: { rows: AnalystReportRow[]; empty
             <th>Abertos</th>
             <th>Em andamento</th>
             <th>Resolvidos</th>
-            <th>Total atribuídos</th>
+            <th>Total</th>
+            <th />
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
-            <tr key={row.analystId}>
-              <td>{row.analystName}</td>
-              <td>{row.openCount}</td>
-              <td>{row.inProgressCount}</td>
-              <td>{row.resolvedCount}</td>
-              <td>{row.totalCount}</td>
-            </tr>
-          ))}
+          {rows.map((row) => {
+            const isOpen = expanded === row.analystId
+            return (
+              <Fragment key={row.analystId}>
+                <tr>
+                  <td>{row.analystName}</td>
+                  <td>{row.openCount}</td>
+                  <td>{row.inProgressCount}</td>
+                  <td>{row.resolvedCount}</td>
+                  <td>{row.totalCount}</td>
+                  <td>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => setExpanded(isOpen ? null : row.analystId)}
+                    >
+                      {isOpen ? 'Ocultar' : 'Chamados'}
+                    </button>
+                  </td>
+                </tr>
+                {isOpen && (
+                  <tr>
+                    <td colSpan={6} className="report-detail-cell">
+                      <TicketHistoryTable tickets={row.tickets} showAssignee={false} showClient />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            )
+          })}
         </tbody>
       </table>
     </div>
   )
+}
+
+function subtitleForRole(role: UserRole | undefined): string {
+  switch (role) {
+    case 'Admin':
+      return 'Filtre por tipo (cliente ou analista) e refine por CNPJ ou nome. Visualização apenas na tela.'
+    case 'Attendant':
+      return 'Seus chamados como analista ou dos clientes que você atendeu. Filtre por CNPJ (cliente) ou seu nome (analista).'
+    case 'Requester':
+      return 'Seus chamados agrupados por CNPJ ou documento da organização.'
+    default:
+      return ''
+  }
 }
 
 export function ReportsPage() {
@@ -176,9 +251,11 @@ export function ReportsPage() {
   const [data, setData] = useState<ReportsOverview | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [adminTab, setAdminTab] = useState<AdminTab>('clients')
-  const [downloading, setDownloading] = useState(false)
-  const [pdfSuccess, setPdfSuccess] = useState('')
+  const [viewType, setViewType] = useState<ReportViewType>('client')
+  const [entityFilter, setEntityFilter] = useState('all')
+
+  const role = user?.role
+  const canPickAnalyst = role === 'Admin' || role === 'Attendant'
 
   useEffect(() => {
     const load = async () => {
@@ -193,53 +270,57 @@ export function ReportsPage() {
     void load()
   }, [])
 
+  useEffect(() => {
+    setEntityFilter('all')
+  }, [viewType])
+
+  const filteredClients = useMemo(() => {
+    if (!data) return []
+    if (entityFilter === 'all') return data.clients
+    return data.clients.filter((g) => clientGroupKey(g) === entityFilter)
+  }, [data, entityFilter])
+
+  const filteredAnalysts = useMemo(() => {
+    if (!data) return []
+    if (entityFilter === 'all') return data.analysts
+    return data.analysts.filter((a) => a.analystId === entityFilter)
+  }, [data, entityFilter])
+
+  const summaryStats = useMemo(() => {
+    if (viewType === 'client') {
+      return filteredClients.reduce(
+        (acc, g) => ({
+          open: acc.open + g.openCount,
+          inProgress: acc.inProgress + g.inProgressCount,
+          resolved: acc.resolved + g.resolvedCount,
+        }),
+        { open: 0, inProgress: 0, resolved: 0 },
+      )
+    }
+    return filteredAnalysts.reduce(
+      (acc, a) => ({
+        open: acc.open + a.openCount,
+        inProgress: acc.inProgress + a.inProgressCount,
+        resolved: acc.resolved + a.resolvedCount,
+      }),
+      { open: 0, inProgress: 0, resolved: 0 },
+    )
+  }, [viewType, filteredClients, filteredAnalysts])
+
   if (!canReports) {
     return <Navigate to="/" replace />
   }
-
-  const handleDownload = async () => {
-    setError('')
-    setPdfSuccess('')
-    setDownloading(true)
-    try {
-      const blob = await api.reports.downloadPdf()
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `relatorio-chamados-${new Date().toISOString().slice(0, 10)}.pdf`
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      URL.revokeObjectURL(url)
-      setPdfSuccess('Relatório PDF baixado com sucesso.')
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao baixar relatório')
-    } finally {
-      setDownloading(false)
-    }
-  }
-
-  const myAnalystRow = data?.analysts[0]
-  const role = user?.role
 
   return (
     <div className="page">
       <div className="page-header">
         <div>
           <h2>Relatórios</h2>
-          <p className="page-subtitle">
-            {role === 'Admin' &&
-              'Visão de gestão: todos os clientes (por CNPJ/documento) e todos os analistas.'}
-            {role === 'Attendant' &&
-              'Seus indicadores e histórico dos clientes que você atendeu (somente chamados atribuídos a você).'}
-            {role === 'Requester' &&
-              'Seus chamados agrupados pela organização (CNPJ ou documento de identificação).'}
-          </p>
+          <p className="page-subtitle">{subtitleForRole(role)}</p>
         </div>
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
-      {pdfSuccess && <div className="alert alert-success">{pdfSuccess}</div>}
 
       {loading ? (
         <div className="page-loading">
@@ -249,146 +330,92 @@ export function ReportsPage() {
       ) : (
         data && (
           <>
-            {role === 'Admin' && (
-              <>
-                <div className="tab-bar">
-                  <button
-                    type="button"
-                    className={`tab ${adminTab === 'clients' ? 'active' : ''}`}
-                    onClick={() => setAdminTab('clients')}
-                  >
-                    Por cliente
-                  </button>
-                  <button
-                    type="button"
-                    className={`tab ${adminTab === 'analysts' ? 'active' : ''}`}
-                    onClick={() => setAdminTab('analysts')}
-                  >
-                    Por analista
-                  </button>
-                  <button
-                    type="button"
-                    className={`tab ${adminTab === 'pdf' ? 'active' : ''}`}
-                    onClick={() => setAdminTab('pdf')}
-                  >
-                    Exportar PDF
-                  </button>
-                </div>
-
-                {adminTab === 'clients' && (
-                  <section className="card">
-                    <h3>Clientes por CNPJ / documento</h3>
-                    <p className="page-subtitle">
-                      Chamados agrupados por documento do solicitante. Histórico completo de cada
-                      cliente.
-                    </p>
-                    <ClientGroupsTable
-                      groups={data.clients}
-                      emptyMessage="Nenhum chamado encontrado."
-                      showAssignee
-                    />
-                  </section>
-                )}
-
-                {adminTab === 'analysts' && (
-                  <section className="card">
-                    <h3>Desempenho por analista</h3>
-                    <p className="page-subtitle">
-                      Quantidade de chamados abertos, em andamento e resolvidos por atendente.
-                    </p>
-                    <AnalystsTable
-                      rows={data.analysts}
-                      emptyMessage="Nenhum chamado atribuído a analistas."
-                    />
-                  </section>
-                )}
-
-                {adminTab === 'pdf' && (
-                  <div className="card report-card">
-                    <div className="report-icon">📄</div>
-                    <div>
-                      <h3>Relatório consolidado (PDF)</h3>
-                      <p>Exporta todos os chamados visíveis para gestão.</p>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      onClick={() => void handleDownload()}
-                      disabled={downloading}
+            <section className="card">
+              <h3>Filtros</h3>
+              <div className="filters-row">
+                {canPickAnalyst && (
+                  <label>
+                    Tipo
+                    <select
+                      value={viewType}
+                      onChange={(e) => setViewType(e.target.value as ReportViewType)}
                     >
-                      {downloading ? 'Gerando PDF...' : 'Baixar PDF'}
-                    </button>
-                  </div>
+                      <option value="client">Cliente</option>
+                      <option value="analyst">Analista</option>
+                    </select>
+                  </label>
                 )}
-              </>
-            )}
 
-            {role === 'Attendant' && (
-              <>
-                {myAnalystRow && (
-                  <section className="card">
-                    <h3>Meus indicadores</h3>
-                    <StatCards
-                      open={myAnalystRow.openCount}
-                      inProgress={myAnalystRow.inProgressCount}
-                      resolved={myAnalystRow.resolvedCount}
-                    />
-                  </section>
+                {viewType === 'client' && (
+                  <label>
+                    CNPJ / documento
+                    <select
+                      value={entityFilter}
+                      onChange={(e) => setEntityFilter(e.target.value)}
+                    >
+                      <option value="all">Todos</option>
+                      {data.clients.map((g) => (
+                        <option key={clientGroupKey(g)} value={clientGroupKey(g)}>
+                          {g.documentNumber} — {g.organizationName}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 )}
-                <section className="card">
-                  <h3>Clientes atendidos</h3>
-                  <p className="page-subtitle">
-                    Histórico por CNPJ/documento — apenas chamados atribuídos a você.
-                  </p>
-                  <ClientGroupsTable
-                    groups={data.clients}
-                    emptyMessage="Você ainda não possui chamados atribuídos."
-                    showAssignee={false}
-                  />
-                </section>
-                <div className="card report-card">
-                  <div className="report-icon">📄</div>
-                  <div>
-                    <h3>Exportar meus chamados (PDF)</h3>
-                    <p>PDF contendo somente os chamados atribuídos a você.</p>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => void handleDownload()}
-                    disabled={downloading}
-                  >
-                    {downloading ? 'Gerando PDF...' : 'Baixar PDF'}
-                  </button>
-                </div>
-              </>
-            )}
 
-            {role === 'Requester' && (
-              <>
-                {data.clients[0] && (
-                  <section className="card">
-                    <h3>Resumo</h3>
-                    <StatCards
-                      open={data.clients.reduce((s, g) => s + g.openCount, 0)}
-                      inProgress={data.clients.reduce((s, g) => s + g.inProgressCount, 0)}
-                      resolved={data.clients.reduce((s, g) => s + g.resolvedCount, 0)}
-                    />
-                  </section>
+                {viewType === 'analyst' && canPickAnalyst && (
+                  <label>
+                    Nome do analista
+                    <select
+                      value={entityFilter}
+                      onChange={(e) => setEntityFilter(e.target.value)}
+                    >
+                      <option value="all">Todos</option>
+                      {data.analysts.map((a) => (
+                        <option key={a.analystId} value={a.analystId}>
+                          {a.analystName}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 )}
-                <section className="card">
-                  <h3>Meus chamados por organização</h3>
+              </div>
+            </section>
+
+            <section className="card">
+              <h3>Resumo</h3>
+              <StatCards
+                open={summaryStats.open}
+                inProgress={summaryStats.inProgress}
+                resolved={summaryStats.resolved}
+              />
+            </section>
+
+            <section className="card">
+              {viewType === 'client' ? (
+                <>
+                  <h3>Chamados por cliente</h3>
                   <p className="page-subtitle">
-                    Agrupados pelo CNPJ ou documento vinculado ao seu cadastro.
+                    Agrupados por CNPJ ou documento de identificação do solicitante.
                   </p>
-                  <ClientGroupsTable
-                    groups={data.clients}
-                    emptyMessage="Você ainda não abriu chamados."
-                    showAssignee
+                  <ClientSummaryTable
+                    groups={filteredClients}
+                    emptyMessage="Nenhum chamado encontrado para este filtro."
                   />
-                </section>
-              </>
-            )}
+                </>
+              ) : (
+                <>
+                  <h3>Chamados por analista</h3>
+                  <p className="page-subtitle">
+                    Indicadores e histórico dos chamados atribuídos a cada atendente.
+                  </p>
+                  <AnalystSummaryTable
+                    rows={filteredAnalysts}
+                    emptyMessage="Nenhum chamado atribuído para este filtro."
+                  />
+                </>
+              )}
+            </section>
           </>
         )
       )}
