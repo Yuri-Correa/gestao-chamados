@@ -7,6 +7,7 @@
 .sidebar {
   width: 260px;
   flex-shrink: 0;
+  min-height: 100vh;
   background: var(--bg-sidebar);
   color: var(--text-on-sidebar);
   display: flex;
@@ -239,6 +240,66 @@
   border-color: rgba(255, 255, 255, 0.25);
 }
 
+.profileVersions {
+  margin-bottom: 0.85rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.profileVersionsHint {
+  margin: 0 0 0.5rem;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.profileVersionsHint strong {
+  color: rgba(255, 255, 255, 0.85);
+  font-weight: 600;
+}
+
+.versionButtons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.versionBtn {
+  width: 100%;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.78rem;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.versionBtn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.versionBtn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.versionBtnActive {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.profileSwitchError {
+  margin: 0.45rem 0 0;
+  font-size: 0.72rem;
+  color: #fca5a5;
+}
+
 .profilePanelOpen .profileToggle {
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
@@ -327,6 +388,7 @@
 
   .sidebar {
     width: 100%;
+    min-height: auto;
     flex-direction: column;
   }
 

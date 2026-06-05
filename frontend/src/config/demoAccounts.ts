@@ -48,3 +48,19 @@ export const demoAccountGroups = scenarios.map((scenario) => ({
 }))
 
 export const demoPassword = PASSWORD
+
+const roleSlug: Record<UserRole, string> = {
+  Admin: 'admin',
+  Attendant: 'atendente',
+  Requester: 'solicitante',
+}
+
+export const demoScenarios: DemoScenario[] = ['Essential', 'Recommended', 'Complete']
+
+export function getDemoEmail(role: UserRole, scenario: DemoScenario): string {
+  return `${roleSlug[role]}.${scenarioSlug[scenario]}@demo.local`
+}
+
+export function isDemoEmail(email: string): boolean {
+  return email.endsWith('@demo.local')
+}

@@ -1,6 +1,13 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import {
+  demoPassword,
+  demoScenarios,
+  getDemoEmail,
+  isDemoEmail,
+} from '../../config/demoAccounts'
 import { useAuth } from '../../context/AuthContext'
+import type { DemoScenario } from '../../types'
 import type { FeatureFlags } from '../../features/featureGates'
 import { roleLabels, scenarioLabels } from '../../utils/labels'
 import styles from './Layout.module.css'
@@ -20,6 +27,7 @@ export function Layout() {
   const {
     user,
     flags,
+    login,
     logout,
     canAdminUsers,
     canNotifications,
@@ -29,13 +37,29 @@ export function Layout() {
   } = useAuth()
   const navigate = useNavigate()
   const [profileOpen, setProfileOpen] = useState(false)
+  const [switchingScenario, setSwitchingScenario] = useState<DemoScenario | null>(null)
+  const [switchError, setSwitchError] = useState('')
 
   const handleLogout = () => {
     logout()
     navigate('/login')
   }
 
+  const handleSwitchScenario = async (scenario: DemoScenario) => {
+    if (!user || user.demoScenario === scenario) return
+    setSwitchError('')
+    setSwitchingScenario(scenario)
+    try {
+      await login(getDemoEmail(user.role, scenario), demoPassword)
+    } catch {
+      setSwitchError('Não foi possível trocar de versão. Tente novamente.')
+    } finally {
+      setSwitchingScenario(null)
+    }
+  }
+
   const initial = user?.name.charAt(0).toUpperCase() ?? '?'
+  const showScenarioSwitcher = user ? isDemoEmail(user.email) : false
 
   return (
     <div className={styles.shell}>
@@ -147,7 +171,7 @@ export function Layout() {
               </dl>
 
               <div className={styles.profileFeatures}>
-                <span className={styles.profileFeaturesTitle}>Recursos do cenário</span>
+                <span className={styles.profileFeaturesTitle}>Recursos desta versão</span>
                 <ul>
                   {featureLabels.map(({ key, label }) => (
                     <li key={key} className={flags[key] ? styles.featureOn : styles.featureOff}>
@@ -157,6 +181,34 @@ export function Layout() {
                   ))}
                 </ul>
               </div>
+
+              {showScenarioSwitcher && user && (
+                <div className={styles.profileVersions}>
+                  <span className={styles.profileFeaturesTitle}>Versão demo</span>
+                  <p className={styles.profileVersionsHint}>
+                    Troque entre Essencial, Recomendado e Completo mantendo o papel{' '}
+                    <strong>{roleLabels[user.role]}</strong>.
+                  </p>
+                  <div className={styles.versionButtons}>
+                    {demoScenarios.map((scenario) => (
+                      <button
+                        key={scenario}
+                        type="button"
+                        className={`${styles.versionBtn} ${
+                          user.demoScenario === scenario ? styles.versionBtnActive : ''
+                        }`}
+                        disabled={switchingScenario !== null}
+                        onClick={() => void handleSwitchScenario(scenario)}
+                      >
+                        {switchingScenario === scenario
+                          ? '...'
+                          : scenarioLabels[scenario]}
+                      </button>
+                    ))}
+                  </div>
+                  {switchError && <p className={styles.profileSwitchError}>{switchError}</p>}
+                </div>
+              )}
 
               <button type="button" className={styles.profileLogout} onClick={handleLogout}>
                 Sair da conta
