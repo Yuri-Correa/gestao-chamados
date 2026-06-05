@@ -199,7 +199,11 @@ public class TicketService(AppDbContext db, SlaService sla, NotificationService 
         }
 
         if (req.Status is TicketStatus.Closed or TicketStatus.Resolved)
+        {
             ticket.ClosedAt ??= DateTime.UtcNow;
+            if (req.Status == TicketStatus.Resolved)
+                ticket.ResolvedAt ??= DateTime.UtcNow;
+        }
 
         await db.SaveChangesAsync(ct);
         await notifications.NotifyTicketEventAsync(ticket.Id, "Status alterado", $"#{ticket.Number} → {req.Status}", ct);
