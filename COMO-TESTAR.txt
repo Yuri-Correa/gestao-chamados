@@ -1,0 +1,53 @@
+Gestão de Chamados — COMO TESTAR (demo)
+========================================
+
+Pré-requisito: Docker ou .NET 8 + Node 20 + PostgreSQL 16
+
+1) Subir o sistema
+------------------
+Opção A — Docker (recomendado):
+  docker compose up --build
+
+  Frontend: http://localhost:8080
+  API/Swagger: http://localhost:5000/swagger
+
+Opção B — Local:
+  docker compose up postgres -d
+  dotnet run --project src/GestaoChamados.Api
+  cd frontend && npm install && npm run dev
+  Frontend: http://localhost:5173
+
+2) Login demo
+-------------
+Senha de todos: Demo@123
+
+Cenários (admin · atendente · solicitante):
+  Essencial:     admin.essencial@demo.local
+  Recomendado:   admin.recomendado@demo.local
+  Completo:      admin.completo@demo.local
+  (troque admin por atendente ou solicitante)
+
+Na tela de login use os atalhos por cenário.
+
+3) Checklist funcional
+----------------------
+[ ] Login e logout
+[ ] Recuperar senha (Esqueci senha) — link aparece no log da API
+[ ] Listar chamados com busca, categoria e status
+[ ] Criar novo chamado (/tickets/new)
+[ ] Detalhe: comentário, mudar status (fechar, cancelar, reabrir)
+[ ] Notificações (Recomendado/Completo)
+[ ] Relatório PDF (Recomendado/Completo) — download com métricas
+[ ] Usuários — soft delete como admin.completo@demo.local
+[ ] SLA e LGPD — apenas Completo
+
+4) Testes automatizados
+-----------------------
+  dotnet test
+  .\scripts\run-coverage.ps1
+
+5) Feature flags por cenário
+----------------------------
+Essencial: painel único, sem notificações/PDF/anexos/SLA/LGPD/usuários
+Recomendado: painéis por perfil, notificações, PDF
+Completo: tudo (e-mail em log, anexos, SLA, LGPD, gestão usuários)

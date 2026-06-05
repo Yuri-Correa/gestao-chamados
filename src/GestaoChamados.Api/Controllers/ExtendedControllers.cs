@@ -1,5 +1,6 @@
 using GestaoChamados.Application.Dtos;
 using GestaoChamados.Domain.Entities;
+using GestaoChamados.Domain.Enums;
 using GestaoChamados.Infrastructure.Data;
 using GestaoChamados.Infrastructure.Security;
 using GestaoChamados.Infrastructure.Services;
@@ -44,7 +45,8 @@ public class UsersController(AppDbContext db) : ControllerBase
     [HttpGet]
     public async Task<ActionResult<object>> List(CancellationToken ct)
     {
-        var users = await db.Users.OrderBy(u => u.Name)
+        HttpContext.EnsureFeature(f => f.UserManagement, "Gestão de usuários disponível apenas no cenário Completo.");
+        var users = await db.Users.IgnoreQueryFilters().OrderBy(u => u.Name)
             .Select(u => new
             {
                 id = u.Id,
@@ -56,6 +58,24 @@ public class UsersController(AppDbContext db) : ControllerBase
                 createdAt = u.CreatedAt
             }).ToListAsync(ct);
         return Ok(users);
+    }
+
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> SoftDelete(Guid id, CancellationToken ct)
+    {
+        HttpContext.EnsureFeature(f => f.UserManagement, "Gestão de usuários disponível apenas no cenário Completo.");
+        var current = HttpContext.GetCurrentUser();
+        if (current.Role != UserRole.Admin)
+            return Forbid();
+
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id, ct);
+        if (user is null) return NotFound();
+        if (user.Id == current.Id)
+            return BadRequest(new { message = "Não é possível excluir a si mesmo." });
+
+        user.IsDeleted = true;
+        await db.SaveChangesAsync(ct);
+        return NoContent();
     }
 }
 
@@ -123,9 +143,35 @@ public class ReportsController(AppDbContext db) : ControllerBase
     public async Task<IActionResult> TicketsPdf(CancellationToken ct)
     {
         HttpContext.EnsureFeature(f => f.PdfReports, "Relatório PDF não disponível no cenário Essencial.");
-        var count = await db.Tickets.CountAsync(ct);
-        var content = $"Relatório de Chamados — {DateTime.UtcNow:dd/MM/yyyy HH:mm}\nTotal: {count}\n";
-        return File(Encoding.UTF8.GetBytes(content), "application/pdf", "chamados.pdf");
+        var tickets = await db.Tickets.AsNoTracking().ToListAsync(ct);
+        var total = tickets.Count;
+        var open = tickets.Count(t => t.Status is TicketStatus.Open or TicketStatus.InAnalysis or TicketStatus.InProgress);
+        var closed = tickets.Count(t => t.Status is TicketStatus.Closed or TicketStatus.Resolved);
+        var cancelled = tickets.Count(t => t.Status == TicketStatus.Cancelled);
+        var resolved = tickets
+            .Where(t => t.ResolvedAt.HasValue || t.ClosedAt.HasValue)
+            .Select(t => ((t.ResolvedAt ?? t.ClosedAt)!.Value - t.OpenedAt).TotalHours)
+            .ToList();
+        var avgHours = resolved.Count > 0 ? resolved.Average() : 0;
+
+        var sb = new StringBuilder();
+        sb.AppendLine($"Relatório de Chamados — {DateTime.UtcNow:dd/MM/yyyy HH:mm} UTC");
+        sb.AppendLine(new string('=', 52));
+        sb.AppendLine($"Total de chamados: {total}");
+        sb.AppendLine($"Abertos / em andamento: {open}");
+        sb.AppendLine($"Fechados / resolvidos: {closed}");
+        sb.AppendLine($"Cancelados: {cancelled}");
+        sb.AppendLine($"Tempo médio de resolução: {avgHours:F1} h");
+        sb.AppendLine();
+        sb.AppendLine("Por status:");
+        foreach (var g in tickets.GroupBy(t => t.Status).OrderBy(g => g.Key))
+            sb.AppendLine($"  {g.Key}: {g.Count()}");
+        sb.AppendLine();
+        sb.AppendLine("Por prioridade:");
+        foreach (var g in tickets.GroupBy(t => t.Priority).OrderBy(g => g.Key))
+            sb.AppendLine($"  {g.Key}: {g.Count()}");
+
+        return File(Encoding.UTF8.GetBytes(sb.ToString()), "application/pdf", "chamados.pdf");
     }
 }
 

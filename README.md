@@ -1,0 +1,80 @@
+# Gestão de Chamados
+
+Sistema web de abertura e gerenciamento de chamados técnicos — **versão Completa**, com **9 usuários demo** que simulam os três cenários comerciais (Essencial, Recomendado e Completo) via nível de visualização e permissões.
+
+## Stack
+
+- .NET 8 · PostgreSQL 16 · React 18 · Docker Compose
+
+## Subir com Docker
+
+```bash
+docker compose up --build
+```
+
+- **Frontend:** http://localhost:8080  
+- **API / Swagger:** http://localhost:5000/swagger  
+
+## Desenvolvimento local
+
+### API
+
+```bash
+docker compose up postgres -d
+cd src/GestaoChamados.Api
+dotnet run
+```
+
+API em http://localhost:5000
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Frontend em http://localhost:5173 (proxy `/api` → :5000)
+
+## Usuários demo
+
+Senha de todos: **`Demo@123`**
+
+| Cenário | O que simula | E-mail (admin · atendente · solicitante) |
+|---------|----------------|------------------------------------------|
+| **Essencial** | Painel único, sem notificações, PDF, anexos, SLA ou LGPD | `admin.essencial@demo.local` · `atendente.essencial@demo.local` · `solicitante.essencial@demo.local` |
+| **Recomendado** | Painéis por perfil, notificações in-app, PDF | `admin.recomendado@demo.local` · `atendente.recomendado@demo.local` · `solicitante.recomendado@demo.local` |
+| **Completo** | Tudo: e-mail (log), anexos, SLA configurável, LGPD | `admin.completo@demo.local` · `atendente.completo@demo.local` · `solicitante.completo@demo.local` |
+
+Na tela de login, use os atalhos agrupados por cenário para entrar rapidamente.
+
+### Como funciona a simulação
+
+Cada usuário possui um `DemoScenario` (Essencial / Recomendado / Completo). O backend e o frontend aplicam **feature flags** derivadas desse cenário:
+
+- menus e páginas ocultas (ex.: Essencial não vê Notificações nem Relatórios)
+- API retorna `403` para recursos bloqueados (ex.: anexos só no Completo)
+- badges de atraso (SLA) só no Completo
+
+O **código é único** (versão Completa); os cenários Essencial e Recomendado são **demonstrações de visibilidade**, não builds separados.
+
+## Testes
+
+```bash
+dotnet test
+```
+
+Guia passo a passo: **[COMO-TESTAR.txt](./COMO-TESTAR.txt)**
+
+Cobertura (demo):
+
+```powershell
+.\scripts\run-coverage.ps1
+```
+
+Detalhes em [docs/COVERAGE.md](./docs/COVERAGE.md).
+
+## Licença
+
+Uso interno / projeto demo.
