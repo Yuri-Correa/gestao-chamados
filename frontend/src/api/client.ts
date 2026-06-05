@@ -124,6 +124,7 @@ export const api = {
 
   users: {
     list: () => request<AdminUser[]>('/users'),
+    softDelete: (id: string) => request<void>(`/users/${id}`, { method: 'DELETE' }),
   },
 
   notifications: {

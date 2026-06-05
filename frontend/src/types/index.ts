@@ -1,0 +1,99 @@
+export type DemoScenario = 'Essential' | 'Recommended' | 'Complete'
+export type UserRole = 'Admin' | 'Attendant' | 'Requester'
+
+export interface User {
+  id: string
+  name: string
+  email: string
+  role: UserRole
+  demoScenario: DemoScenario
+  consentGiven?: boolean
+}
+
+export interface LoginResponse {
+  token: string
+  user: User
+}
+
+export type TicketStatus =
+  | 'Open'
+  | 'InAnalysis'
+  | 'InProgress'
+  | 'WaitingClient'
+  | 'Resolved'
+  | 'Closed'
+  | 'Cancelled'
+
+export type TicketPriority = 'Low' | 'Medium' | 'High' | 'Critical'
+export type TicketCategory = 'Access' | 'System' | 'Infrastructure' | 'General'
+
+export interface TicketSummary {
+  id: string
+  number: number
+  title: string
+  category: TicketCategory
+  priority: TicketPriority
+  status: TicketStatus
+  requesterName: string
+  assigneeName?: string
+  openedAt: string
+  isOverdue: boolean
+}
+
+export interface TicketComment {
+  id: string
+  authorName: string
+  content: string
+  createdAt: string
+}
+
+export interface TicketAttachment {
+  id: string
+  fileName: string
+  sizeBytes: number
+  uploadedAt?: string
+  createdAt?: string
+}
+
+export interface TicketDetail extends TicketSummary {
+  description: string
+  requesterId?: string
+  assigneeId?: string | null
+  comments: TicketComment[]
+  attachments: TicketAttachment[]
+}
+
+export interface Notification {
+  id: string
+  title: string
+  message: string
+  isRead: boolean
+  createdAt: string
+  ticketId?: string
+}
+
+export interface AdminUser {
+  id: string
+  name: string
+  email: string
+  role: UserRole
+  demoScenario: DemoScenario
+  isDeleted: boolean
+  createdAt: string
+}
+
+export interface SlaSetting {
+  priority: TicketPriority
+  responseHours: number
+  resolutionHours: number
+}
+
+export interface DashboardStats {
+  openTickets: number
+  inProgressTickets: number
+  resolvedThisMonth: number
+  overdueTickets: number
+  avgResolutionHours?: number
+  ticketsByStatus?: Record<string, number>
+  ticketsByPriority?: Record<string, number>
+}

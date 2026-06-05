@@ -13,6 +13,7 @@ import { ReportsPage } from './pages/ReportsPage'
 import { SettingsSlaPage } from './pages/SettingsSlaPage'
 import { TicketDetailPage } from './pages/TicketDetailPage'
 import { TicketsListPage } from './pages/TicketsListPage'
+import { NewTicketPage } from './pages/NewTicketPage'
 
 export default function App() {
   return (
@@ -26,6 +27,7 @@ export default function App() {
             <Route element={<Layout />}>
               <Route index element={<DashboardPage />} />
               <Route path="tickets" element={<TicketsListPage />} />
+              <Route path="tickets/new" element={<NewTicketPage />} />
               <Route path="tickets/:id" element={<TicketDetailPage />} />
               <Route path="admin/users" element={<AdminUsersPage />} />
               <Route path="notifications" element={<NotificationsPage />} />

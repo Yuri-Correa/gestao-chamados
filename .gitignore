@@ -1,0 +1,9 @@
+bin/
+obj/
+uploads/
+node_modules/
+dist/
+coverage-results/
+.env
+*.user
+.vs/

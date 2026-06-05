@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: gestao_chamados
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=gestao_chamados;Username=postgres;Password=postgres
+      ASPNETCORE_URLS: http://+:5000
+      Jwt__Key: gestao-chamados-dev-key-min-32-chars!!
+      Jwt__Issuer: GestaoChamados
+      Jwt__Audience: GestaoChamados
+    ports:
+      - "5000:5000"
+    depends_on:
+      - postgres
+    volumes:
+      - uploads:/app/uploads
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  uploads:
