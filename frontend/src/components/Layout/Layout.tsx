@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   demoPassword,
@@ -23,6 +23,22 @@ const featureLabels: { key: keyof FeatureFlags; label: string }[] = [
   { key: 'emailFeatures', label: 'E-mail' },
 ]
 
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia(query).matches : false,
+  )
+
+  useEffect(() => {
+    const media = window.matchMedia(query)
+    const onChange = () => setMatches(media.matches)
+    onChange()
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [query])
+
+  return matches
+}
+
 export function Layout() {
   const {
     user,
@@ -36,9 +52,27 @@ export function Layout() {
     canLgpd,
   } = useAuth()
   const navigate = useNavigate()
+  const isMobile = useMediaQuery('(max-width: 1023px)')
+
   const [profileOpen, setProfileOpen] = useState(false)
+  const [featuresOpen, setFeaturesOpen] = useState(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [switchingScenario, setSwitchingScenario] = useState<DemoScenario | null>(null)
   const [switchError, setSwitchError] = useState('')
+
+  useEffect(() => {
+    if (!isMobile) {
+      setMobileNavOpen(false)
+    }
+  }, [isMobile])
+
+  useEffect(() => {
+    document.body.style.overflow =
+      isMobile && (profileOpen || mobileNavOpen) ? 'hidden' : ''
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [isMobile, profileOpen, mobileNavOpen])
 
   const handleLogout = () => {
     logout()
@@ -58,12 +92,98 @@ export function Layout() {
     }
   }
 
+  const closeOverlays = () => {
+    setProfileOpen(false)
+    setMobileNavOpen(false)
+  }
+
   const initial = user?.name.charAt(0).toUpperCase() ?? '?'
   const showScenarioSwitcher = user ? isDemoEmail(user.email) : false
 
+  const profileBody = user && (
+    <div id="sidebar-profile-body" className={styles.profileBody}>
+      <dl className={styles.profileMeta}>
+        <div>
+          <dt>E-mail</dt>
+          <dd>{user.email}</dd>
+        </div>
+        <div>
+          <dt>Papel</dt>
+          <dd>{roleLabels[user.role]}</dd>
+        </div>
+        <div>
+          <dt>Cenário demo</dt>
+          <dd>
+            <span className={styles.scenarioBadge}>{scenarioLabels[user.demoScenario]}</span>
+          </dd>
+        </div>
+      </dl>
+
+      {showScenarioSwitcher && (
+        <div className={styles.profileVersions}>
+          <span className={styles.profileSectionLabel}>Versão demo</span>
+          <div className={styles.versionButtons}>
+            {demoScenarios.map((scenario) => (
+              <button
+                key={scenario}
+                type="button"
+                className={`${styles.versionBtn} ${
+                  user.demoScenario === scenario ? styles.versionBtnActive : ''
+                }`}
+                disabled={switchingScenario !== null}
+                onClick={() => void handleSwitchScenario(scenario)}
+              >
+                {switchingScenario === scenario ? '...' : scenarioLabels[scenario]}
+              </button>
+            ))}
+          </div>
+          {switchError && <p className={styles.profileSwitchError}>{switchError}</p>}
+        </div>
+      )}
+
+      <div className={styles.profileAccordion}>
+        <button
+          type="button"
+          className={styles.profileAccordionToggle}
+          aria-expanded={featuresOpen}
+          onClick={() => setFeaturesOpen((open) => !open)}
+        >
+          Recursos desta versão
+          <span aria-hidden>{featuresOpen ? '▾' : '▸'}</span>
+        </button>
+        {featuresOpen && (
+          <ul className={styles.profileFeaturesList}>
+            {featureLabels.map(({ key, label }) => (
+              <li key={key} className={flags[key] ? styles.featureOn : styles.featureOff}>
+                <span className={styles.featureDot} aria-hidden />
+                {label}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <button type="button" className={styles.profileLogout} onClick={handleLogout}>
+        Sair da conta
+      </button>
+    </div>
+  )
+
   return (
     <div className={styles.shell}>
-      <aside className={styles.sidebar}>
+      {(mobileNavOpen || (isMobile && profileOpen)) && (
+        <button
+          type="button"
+          className={styles.backdrop}
+          aria-label="Fechar menu"
+          onClick={closeOverlays}
+        />
+      )}
+
+      <aside
+        className={`${styles.sidebar} ${mobileNavOpen ? styles.sidebarOpen : ''}`}
+        aria-hidden={isMobile && !mobileNavOpen ? true : undefined}
+      >
         <div className={styles.brand}>
           <span className={styles.brandIcon}>GC</span>
           <div>
@@ -72,13 +192,19 @@ export function Layout() {
           </div>
         </div>
 
-        <nav className={styles.nav}>
-          <NavLink to="/" end className={({ isActive }) => (isActive ? styles.active : undefined)}>
+        <nav className={styles.nav} aria-label="Principal">
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) => (isActive ? styles.active : undefined)}
+            onClick={() => setMobileNavOpen(false)}
+          >
             Painel
           </NavLink>
           <NavLink
             to="/tickets"
             className={({ isActive }) => (isActive ? styles.active : undefined)}
+            onClick={() => setMobileNavOpen(false)}
           >
             Chamados
           </NavLink>
@@ -86,6 +212,7 @@ export function Layout() {
             <NavLink
               to="/notifications"
               className={({ isActive }) => (isActive ? styles.active : undefined)}
+              onClick={() => setMobileNavOpen(false)}
             >
               Notificações
             </NavLink>
@@ -94,6 +221,7 @@ export function Layout() {
             <NavLink
               to="/reports"
               className={({ isActive }) => (isActive ? styles.active : undefined)}
+              onClick={() => setMobileNavOpen(false)}
             >
               Relatórios
             </NavLink>
@@ -102,6 +230,7 @@ export function Layout() {
             <NavLink
               to="/admin/users"
               className={({ isActive }) => (isActive ? styles.active : undefined)}
+              onClick={() => setMobileNavOpen(false)}
             >
               Usuários
             </NavLink>
@@ -110,6 +239,7 @@ export function Layout() {
             <NavLink
               to="/settings/sla"
               className={({ isActive }) => (isActive ? styles.active : undefined)}
+              onClick={() => setMobileNavOpen(false)}
             >
               Configuração SLA
             </NavLink>
@@ -118,121 +248,104 @@ export function Layout() {
             <NavLink
               to="/lgpd"
               className={({ isActive }) => (isActive ? styles.active : undefined)}
+              onClick={() => setMobileNavOpen(false)}
             >
               LGPD
             </NavLink>
           )}
         </nav>
 
-        <div
-          className={`${styles.profilePanel} ${profileOpen ? styles.profilePanelOpen : ''}`}
-        >
-          <button
-            type="button"
-            className={styles.profileToggle}
-            onClick={() => setProfileOpen((open) => !open)}
-            aria-expanded={profileOpen}
-            aria-controls="sidebar-profile-body"
-            title={profileOpen ? 'Recolher perfil' : 'Expandir perfil'}
-          >
-            <span className={styles.avatar}>{initial}</span>
-            <span className={styles.profileToggleText}>
-              <strong>{user?.name ?? 'Perfil'}</strong>
-              {!profileOpen && user && (
-                <small>
-                  {roleLabels[user.role]} · {scenarioLabels[user.demoScenario]}
-                </small>
-              )}
-            </span>
-            <span className={styles.profileChevron} aria-hidden>
-              {profileOpen ? '▾' : '▴'}
-            </span>
-          </button>
-
-          {profileOpen && user && (
-            <div id="sidebar-profile-body" className={styles.profileBody}>
-              <dl className={styles.profileMeta}>
-                <div>
-                  <dt>E-mail</dt>
-                  <dd>{user.email}</dd>
-                </div>
-                <div>
-                  <dt>Papel</dt>
-                  <dd>{roleLabels[user.role]}</dd>
-                </div>
-                <div>
-                  <dt>Cenário demo</dt>
-                  <dd>
-                    <span className={styles.scenarioBadge}>
-                      {scenarioLabels[user.demoScenario]}
-                    </span>
-                  </dd>
-                </div>
-              </dl>
-
-              <div className={styles.profileFeatures}>
-                <span className={styles.profileFeaturesTitle}>Recursos desta versão</span>
-                <ul>
-                  {featureLabels.map(({ key, label }) => (
-                    <li key={key} className={flags[key] ? styles.featureOn : styles.featureOff}>
-                      <span className={styles.featureDot} aria-hidden />
-                      {label}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {showScenarioSwitcher && user && (
-                <div className={styles.profileVersions}>
-                  <span className={styles.profileFeaturesTitle}>Versão demo</span>
-                  <p className={styles.profileVersionsHint}>
-                    Troque entre Essencial, Recomendado e Completo mantendo o papel{' '}
-                    <strong>{roleLabels[user.role]}</strong>.
-                  </p>
-                  <div className={styles.versionButtons}>
-                    {demoScenarios.map((scenario) => (
-                      <button
-                        key={scenario}
-                        type="button"
-                        className={`${styles.versionBtn} ${
-                          user.demoScenario === scenario ? styles.versionBtnActive : ''
-                        }`}
-                        disabled={switchingScenario !== null}
-                        onClick={() => void handleSwitchScenario(scenario)}
-                      >
-                        {switchingScenario === scenario
-                          ? '...'
-                          : scenarioLabels[scenario]}
-                      </button>
-                    ))}
-                  </div>
-                  {switchError && <p className={styles.profileSwitchError}>{switchError}</p>}
-                </div>
-              )}
-
-              <button type="button" className={styles.profileLogout} onClick={handleLogout}>
-                Sair da conta
-              </button>
-            </div>
-          )}
-        </div>
+        {!isMobile && (
+          <div className={`${styles.profilePanel} ${profileOpen ? styles.profilePanelOpen : ''}`}>
+            <button
+              type="button"
+              className={styles.profileToggle}
+              onClick={() => setProfileOpen((open) => !open)}
+              aria-expanded={profileOpen}
+              aria-controls="sidebar-profile-body"
+            >
+              <span className={styles.avatar}>{initial}</span>
+              <span className={styles.profileToggleText}>
+                <strong>{user?.name ?? 'Perfil'}</strong>
+                {!profileOpen && user && (
+                  <small>
+                    {roleLabels[user.role]} · {scenarioLabels[user.demoScenario]}
+                  </small>
+                )}
+              </span>
+              <span className={styles.profileChevron} aria-hidden>
+                {profileOpen ? '▾' : '▴'}
+              </span>
+            </button>
+            {profileOpen && profileBody}
+          </div>
+        )}
       </aside>
 
       <div className={styles.main}>
         <header className={styles.topbar}>
-          <h1 className={styles.pageTitle}>Gestão de Chamados</h1>
+          <div className={styles.topbarStart}>
+            {isMobile && (
+              <button
+                type="button"
+                className={styles.menuBtn}
+                aria-label="Abrir menu"
+                aria-expanded={mobileNavOpen}
+                onClick={() => setMobileNavOpen((open) => !open)}
+              >
+                ☰
+              </button>
+            )}
+            <h1 className={styles.pageTitle}>Gestão de Chamados</h1>
+          </div>
           <div className={styles.topbarActions}>
             {canNotifications && (
               <NavLink to="/notifications" className={styles.iconBtn} title="Notificações">
                 🔔
               </NavLink>
             )}
+            {isMobile && (
+              <button
+                type="button"
+                className={styles.profileMobileBtn}
+                aria-label="Abrir perfil"
+                aria-expanded={profileOpen}
+                onClick={() => setProfileOpen((open) => !open)}
+              >
+                <span className={styles.avatar}>{initial}</span>
+              </button>
+            )}
           </div>
         </header>
+
         <main className={styles.content}>
           <Outlet />
         </main>
       </div>
+
+      {isMobile && profileOpen && (
+        <div className={styles.profileSheet} role="dialog" aria-label="Perfil do usuário">
+          <div className={styles.profileSheetHandle} aria-hidden />
+          <button
+            type="button"
+            className={styles.profileSheetClose}
+            aria-label="Fechar perfil"
+            onClick={() => setProfileOpen(false)}
+          >
+            ✕
+          </button>
+          <div className={styles.profileSheetHeader}>
+            <span className={styles.avatar}>{initial}</span>
+            <div>
+              <strong>{user?.name}</strong>
+              <small>
+                {user ? `${roleLabels[user.role]} · ${scenarioLabels[user.demoScenario]}` : ''}
+              </small>
+            </div>
+          </div>
+          {profileBody}
+        </div>
+      )}
     </div>
   )
 }

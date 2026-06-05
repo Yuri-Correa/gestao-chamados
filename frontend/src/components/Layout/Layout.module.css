@@ -21,6 +21,7 @@
   gap: 0.75rem;
   padding: 1.25rem 1rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
 }
 
 .brandIcon {
@@ -50,6 +51,8 @@
   gap: 0.25rem;
   padding: 1rem 0.75rem;
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .nav a {
@@ -74,6 +77,7 @@
 
 .profilePanel {
   margin-top: auto;
+  flex-shrink: 0;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(0, 0, 0, 0.15);
 }
@@ -128,6 +132,9 @@
 
 .profileBody {
   padding: 0 1rem 1rem;
+  max-height: min(42vh, 360px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   animation: profileSlideIn 0.18s ease-out;
 }
 
@@ -169,13 +176,7 @@
   word-break: break-word;
 }
 
-.profileFeatures {
-  margin-bottom: 0.85rem;
-  padding-top: 0.65rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.profileFeaturesTitle {
+.profileSectionLabel {
   display: block;
   font-size: 0.68rem;
   text-transform: uppercase;
@@ -184,16 +185,40 @@
   margin-bottom: 0.45rem;
 }
 
-.profileFeatures ul {
+.profileAccordion {
+  margin-bottom: 0.85rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.profileAccordionToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.35rem 0;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.78rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.profileAccordionToggle:hover {
+  color: #fff;
+}
+
+.profileFeaturesList {
   list-style: none;
-  margin: 0;
+  margin: 0.45rem 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
 }
 
-.profileFeatures li {
+.profileFeaturesList li {
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -246,34 +271,24 @@
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.profileVersionsHint {
-  margin: 0 0 0.5rem;
-  font-size: 0.72rem;
-  line-height: 1.4;
-  color: rgba(255, 255, 255, 0.55);
-}
-
-.profileVersionsHint strong {
-  color: rgba(255, 255, 255, 0.85);
-  font-weight: 600;
-}
-
 .versionButtons {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  flex-wrap: wrap;
   gap: 0.35rem;
 }
 
 .versionBtn {
-  width: 100%;
-  padding: 0.45rem 0.65rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.4rem 0.55rem;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
+  border-radius: 999px;
   background: rgba(255, 255, 255, 0.04);
   color: rgba(255, 255, 255, 0.8);
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   cursor: pointer;
-  text-align: left;
+  text-align: center;
   transition: background 0.15s, border-color 0.15s;
 }
 
@@ -344,6 +359,14 @@
   position: sticky;
   top: 0;
   z-index: 10;
+  gap: 0.75rem;
+}
+
+.topbarStart {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
 }
 
 .pageTitle {
@@ -351,12 +374,43 @@
   font-weight: 600;
   color: var(--text-primary);
   margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .topbarActions {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.menuBtn {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-muted);
+  cursor: pointer;
+  font-size: 1.15rem;
+  color: var(--text-primary);
+  flex-shrink: 0;
+}
+
+.menuBtn:hover {
+  background: var(--border-subtle);
+}
+
+.profileMobileBtn {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
 }
 
 .iconBtn {
@@ -381,45 +435,125 @@
   overflow-x: auto;
 }
 
-@media (max-width: 900px) {
-  .shell {
-    flex-direction: column;
-  }
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  border: none;
+  padding: 0;
+  margin: 0;
+  background: rgba(15, 23, 42, 0.45);
+  cursor: pointer;
+  animation: fadeIn 0.2s ease;
+}
 
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.profileSheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  max-height: min(85vh, 560px);
+  overflow-y: auto;
+  background: var(--bg-sidebar);
+  color: var(--text-on-sidebar);
+  border-radius: 16px 16px 0 0;
+  box-shadow: var(--shadow-lg);
+  padding: 0.75rem 1rem 1.25rem;
+  animation: sheetUp 0.22s ease-out;
+}
+
+@keyframes sheetUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.profileSheetHandle {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+  margin: 0 auto 0.75rem;
+}
+
+.profileSheetClose {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.85rem;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.profileSheetHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  padding-right: 2rem;
+}
+
+.profileSheetHeader strong {
+  display: block;
+  font-size: 0.95rem;
+}
+
+.profileSheetHeader small {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.75rem;
+}
+
+.profileSheet .profileBody {
+  max-height: none;
+  padding: 0;
+}
+
+@media (max-width: 1023px) {
   .sidebar {
-    width: 100%;
-    min-height: auto;
-    flex-direction: column;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 45;
+    width: min(280px, 88vw);
+    transform: translateX(-100%);
+    transition: transform 0.22s ease;
+    box-shadow: var(--shadow-lg);
   }
 
-  .brand {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  }
-
-  .nav {
-    flex-direction: row;
-    flex-wrap: wrap;
-    flex: none;
-    border-top: none;
-  }
-
-  .profilePanel {
-    width: 100%;
-    order: 3;
+  .sidebarOpen {
+    transform: translateX(0);
   }
 
   .content {
     padding: 1rem;
+  }
+
+  .topbar {
+    padding: 0.85rem 1rem;
   }
 }
 
 @media (max-width: 600px) {
   .pageTitle {
     font-size: 0.95rem;
-  }
-
-  .nav a {
-    font-size: 0.82rem;
-    padding: 0.5rem 0.65rem;
   }
 }

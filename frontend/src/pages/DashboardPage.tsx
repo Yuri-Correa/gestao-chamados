@@ -40,10 +40,12 @@ function RoleDashboard({
   role,
   stats,
   showOverdue,
+  hideTitle,
 }: {
   role: string
   stats: DashboardStats
   showOverdue: boolean
+  hideTitle?: boolean
 }) {
   const titles: Record<string, string> = {
     Admin: 'Painel do Administrador',
@@ -51,9 +53,18 @@ function RoleDashboard({
     Requester: 'Painel do Solicitante',
   }
 
+  const statusLabels: Record<string, string> = {
+    Open: 'Abertos',
+    InProgress: 'Em andamento',
+    Resolved: 'Resolvidos',
+    Closed: 'Fechados',
+  }
+
   return (
     <div className="dashboard-role">
-      <h2 className="section-title">{titles[role] ?? 'Painel'}</h2>
+      {!hideTitle && (
+        <h2 className="section-title">{titles[role] ?? 'Painel'}</h2>
+      )}
       <div className="stat-grid">
         <StatCard label="Chamados abertos" value={stats.openTickets} accent="#2563eb" />
         <StatCard label="Em andamento" value={stats.inProgressTickets} accent="#7c3aed" />
@@ -76,7 +87,7 @@ function RoleDashboard({
           <ul className="breakdown-list">
             {Object.entries(stats.ticketsByStatus).map(([key, val]) => (
               <li key={key}>
-                <span>{key}</span>
+                <span>{statusLabels[key] ?? key}</span>
                 <strong>{val}</strong>
               </li>
             ))}
@@ -127,6 +138,7 @@ function AdminMultiDashboard({ stats, showOverdue }: { stats: DashboardStats; sh
         role={activeRole}
         stats={roleStats[activeRole] ?? defaultStats}
         showOverdue={showOverdue}
+        hideTitle
       />
     </div>
   )
