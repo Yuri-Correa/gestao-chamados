@@ -17,4 +17,4 @@ Diretriz completa: [`.cursor/rules/agentes-pipeline.mdc`](.cursor/rules/agentes-
 
 - **Vision** revisa; **Scotty/Shuri** corrigem e **aprendem** (`docs/APRENDIZADO.md`).
 - Cobertura: **piso 90%**, **meta 100%** linhas passíveis.
-- Commit por checkpoint; push só com aprovação + `.\scripts\check-coverage.ps1` OK.
+- **Git:** **commit** em todo checkpoint — **sem aprovação**; **push** só com aprovação explícita + `.\scripts\check-coverage.ps1` OK.

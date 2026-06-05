@@ -21,7 +21,7 @@ Quando **Vision** (ou revisão) encontrar defeitos:
 2. **Devolver** ao agente responsável (**Scotty** para backend/API/testes; **Shuri** se for só UI).
 3. Incluir no handoff: severidade, arquivos, causa raiz sugerida, teste que deveria ter pegado.
 4. O agente responsável **corrige**, **adiciona testes**, **registra aprendizado** em `docs/APRENDIZADO.md` (entrada datada: erro → causa → regra → teste adicionado).
-5. **Commit** no checkpoint (`fix(cp-NNN): …`); **push** só com aprovação + gate de cobertura.
+5. **Commit** no checkpoint (`fix(cp-NNN): …`) — **sem pedir aprovação**; **push** só com aprovação explícita + gate de cobertura.
 
 Objetivo: o mesmo erro **não se repetir** — teste ou contrato API/UI explícito.
 
@@ -37,12 +37,17 @@ Após cada fix: rodar `check-coverage.ps1`, reportar % e quantos testes passaram
 
 ## Git
 
-- **Commit** em todo checkpoint.
-- **Push** somente com aprovação explícita **e** cobertura ≥ 90%.
+| Ação | Aprovação? | Regra |
+|------|------------|--------|
+| **Commit** | **Não** | Obrigatório ao concluir cada checkpoint (CP-NNN). O agente commita por iniciativa própria. |
+| **Push** | **Sim** | Somente com aprovação explícita do responsável **e** cobertura ≥ 90% (`check-coverage.ps1` exit 0). |
+
+- O agente **nunca** executa `git push` por iniciativa própria.
+- O agente **deve** executar `git commit` ao fechar cada checkpoint, **sem aguardar aprovação**.
 
 ## Fluxo resumido
 
 ```
 Implementação (Scotty) → Revisão (Vision) → Handoff fixes (Scotty/Shuri)
-  → Testes + APRENDIZADO.md → Commit → (aprovação + coverage) → Push
+  → Testes + APRENDIZADO.md → Commit (automático) → (aprovação + coverage) → Push
 ```

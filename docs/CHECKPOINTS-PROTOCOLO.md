@@ -2,12 +2,13 @@
 
 ## Regra de Git
 
-| Ação | Quando |
-|------|--------|
-| **Commit** | **Obrigatório** ao concluir cada checkpoint (CP-NNN) |
-| **Push** | **Somente** quando **ambos** forem verdadeiros (ver abaixo) |
+| Ação | Aprovação? | Quando |
+|------|------------|--------|
+| **Commit** | **Não** | **Obrigatório** ao concluir cada checkpoint (CP-NNN). O agente commita localmente **sem pedir permissão**. |
+| **Push** | **Sim** | **Somente** quando **ambos** forem verdadeiros (ver abaixo). |
 
 O agente **nunca** executa `git push` por iniciativa própria.
+O agente **deve** executar `git commit` ao fechar cada checkpoint — commits **não** exigem aprovação; apenas pushes.
 
 ### Condições para push
 
@@ -43,9 +44,9 @@ Tipos comuns: `feat`, `fix`, `test`, `chore`, `docs`.
 1. Implementar escopo do CP  
 2. Validar (`dotnet test`, `npm run build` quando aplicável)  
 3. Atualizar `docs/CHECKPOINTS.md`  
-4. **Commit local** com mensagem `*(cp-NNN):*`  
+4. **Commit local** com mensagem `*(cp-NNN):*` — **sem aguardar aprovação**  
 5. Informar hash, resumo e **% cobertura atual** (`.\scripts\check-coverage.ps1`)  
-6. Push **somente** após aprovação, cobertura ≥ 90% (piso) e meta 100% perseguida quando possível
+6. Push **somente** após aprovação explícita, cobertura ≥ 90% (piso) e meta 100% perseguida quando possível
 
 ## Handoff Vision → Scotty/Shuri
 

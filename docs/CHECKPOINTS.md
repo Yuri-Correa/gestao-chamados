@@ -32,4 +32,4 @@
 
 Ver [ENTREGA.md](./ENTREGA.md) para checklist completo.
 
-Protocolo Git: [CHECKPOINTS-PROTOCOLO.md](./CHECKPOINTS-PROTOCOLO.md) — **commit em todo CP; push com aprovação + piso 90% cobertura; meta 100%.**
+Protocolo Git: [CHECKPOINTS-PROTOCOLO.md](./CHECKPOINTS-PROTOCOLO.md) — **commit em todo CP (sem aprovação); push com aprovação + piso 90% cobertura; meta 100%.**
