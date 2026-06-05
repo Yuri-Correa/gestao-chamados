@@ -61,6 +61,7 @@ builder.Services.AddScoped<SlaService>();
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<EmailService>();
 builder.Services.AddScoped<DashboardService>();
+builder.Services.AddScoped<UserAdminService>();
 
 var jwtKey = builder.Configuration["Jwt:Key"] ?? "gestao-chamados-dev-key-min-32-chars!!";
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -90,6 +91,18 @@ var app = builder.Build();
 app.UseSwagger();
 app.UseSwaggerUI();
 app.UseCors();
+app.Use(async (context, next) =>
+{
+    try
+    {
+        await next();
+    }
+    catch (UnauthorizedAccessException ex)
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        await context.Response.WriteAsJsonAsync(new { message = ex.Message });
+    }
+});
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

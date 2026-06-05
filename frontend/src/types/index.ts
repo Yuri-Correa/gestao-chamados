@@ -82,6 +82,27 @@ export interface AdminUser {
   createdAt: string
 }
 
+export interface AssigneeOption {
+  id: string
+  name: string
+}
+
+export interface CreateUserPayload {
+  name: string
+  email: string
+  password: string
+  role: UserRole
+  demoScenario: DemoScenario
+}
+
+export interface UpdateUserPayload {
+  name: string
+  email: string
+  role: UserRole
+  demoScenario: DemoScenario
+  reactivate: boolean
+}
+
 export interface SlaSetting {
   priority: TicketPriority
   responseHours: number

@@ -7,7 +7,7 @@ using GestaoChamados.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.Text;
+using GestaoChamados.Infrastructure.Reports;
 
 namespace GestaoChamados.Api.Controllers;
 
@@ -40,13 +40,13 @@ public class TicketCommentsController(AppDbContext db, TicketService tickets) : 
 [ApiController]
 [Route("api/v1/users")]
 [Authorize]
-public class UsersController(AppDbContext db) : ControllerBase
+public class UsersController(AppDbContext db, UserAdminService users) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<object>> List(CancellationToken ct)
     {
         HttpContext.EnsureFeature(f => f.UserManagement, "Gestão de usuários disponível apenas no cenário Completo.");
-        var users = await db.Users.IgnoreQueryFilters().OrderBy(u => u.Name)
+        var list = await db.Users.IgnoreQueryFilters().OrderBy(u => u.Name)
             .Select(u => new
             {
                 id = u.Id,
@@ -57,7 +57,45 @@ public class UsersController(AppDbContext db) : ControllerBase
                 isDeleted = u.IsDeleted,
                 createdAt = u.CreatedAt
             }).ToListAsync(ct);
-        return Ok(users);
+        return Ok(list);
+    }
+
+    [HttpGet("assignees")]
+    public async Task<ActionResult<IReadOnlyList<AssigneeOptionDto>>> Assignees(CancellationToken ct)
+    {
+        var current = HttpContext.GetCurrentUser();
+        if (current.Role is not (UserRole.Admin or UserRole.Attendant))
+            return Forbid();
+
+        return Ok(await users.ListAssigneesAsync(ct));
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<object>> Create([FromBody] CreateUserRequest request, CancellationToken ct)
+    {
+        HttpContext.EnsureFeature(f => f.UserManagement, "Gestão de usuários disponível apenas no cenário Completo.");
+        if (HttpContext.GetCurrentUser().Role != UserRole.Admin)
+            return Forbid();
+
+        var (user, error) = await users.CreateAsync(request, ct);
+        if (error is not null)
+            return BadRequest(new { message = error });
+
+        return Created($"/api/v1/users/{user!.Id}", MapUser(user));
+    }
+
+    [HttpPut("{id:guid}")]
+    public async Task<ActionResult<object>> Update(Guid id, [FromBody] UpdateUserRequest request, CancellationToken ct)
+    {
+        HttpContext.EnsureFeature(f => f.UserManagement, "Gestão de usuários disponível apenas no cenário Completo.");
+        if (HttpContext.GetCurrentUser().Role != UserRole.Admin)
+            return Forbid();
+
+        var (user, error) = await users.UpdateAsync(id, request, ct);
+        if (error is not null)
+            return user is null ? NotFound(new { message = error }) : BadRequest(new { message = error });
+
+        return Ok(MapUser(user!));
     }
 
     [HttpDelete("{id:guid}")]
@@ -74,9 +112,21 @@ public class UsersController(AppDbContext db) : ControllerBase
             return BadRequest(new { message = "Não é possível excluir a si mesmo." });
 
         user.IsDeleted = true;
+        user.DeletedAt = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
         return NoContent();
     }
+
+    private static object MapUser(User u) => new
+    {
+        id = u.Id,
+        name = u.Name,
+        email = u.Email,
+        role = u.Role.ToString(),
+        demoScenario = u.DemoScenario.ToString(),
+        isDeleted = u.IsDeleted,
+        createdAt = u.CreatedAt
+    };
 }
 
 [ApiController]
@@ -144,34 +194,9 @@ public class ReportsController(AppDbContext db) : ControllerBase
     {
         HttpContext.EnsureFeature(f => f.PdfReports, "Relatório PDF não disponível no cenário Essencial.");
         var tickets = await db.Tickets.AsNoTracking().ToListAsync(ct);
-        var total = tickets.Count;
-        var open = tickets.Count(t => t.Status is TicketStatus.Open or TicketStatus.InAnalysis or TicketStatus.InProgress);
-        var closed = tickets.Count(t => t.Status is TicketStatus.Closed or TicketStatus.Resolved);
-        var cancelled = tickets.Count(t => t.Status == TicketStatus.Cancelled);
-        var resolved = tickets
-            .Where(t => t.ResolvedAt.HasValue || t.ClosedAt.HasValue)
-            .Select(t => ((t.ResolvedAt ?? t.ClosedAt)!.Value - t.OpenedAt).TotalHours)
-            .ToList();
-        var avgHours = resolved.Count > 0 ? resolved.Average() : 0;
-
-        var sb = new StringBuilder();
-        sb.AppendLine($"Relatório de Chamados — {DateTime.UtcNow:dd/MM/yyyy HH:mm} UTC");
-        sb.AppendLine(new string('=', 52));
-        sb.AppendLine($"Total de chamados: {total}");
-        sb.AppendLine($"Abertos / em andamento: {open}");
-        sb.AppendLine($"Fechados / resolvidos: {closed}");
-        sb.AppendLine($"Cancelados: {cancelled}");
-        sb.AppendLine($"Tempo médio de resolução: {avgHours:F1} h");
-        sb.AppendLine();
-        sb.AppendLine("Por status:");
-        foreach (var g in tickets.GroupBy(t => t.Status).OrderBy(g => g.Key))
-            sb.AppendLine($"  {g.Key}: {g.Count()}");
-        sb.AppendLine();
-        sb.AppendLine("Por prioridade:");
-        foreach (var g in tickets.GroupBy(t => t.Priority).OrderBy(g => g.Key))
-            sb.AppendLine($"  {g.Key}: {g.Count()}");
-
-        return File(Encoding.UTF8.GetBytes(sb.ToString()), "application/pdf", "chamados.pdf");
+        var report = TicketReportPdfGenerator.FromTickets(tickets);
+        var pdf = TicketReportPdfGenerator.Generate(report);
+        return File(pdf, "application/pdf", "chamados.pdf");
     }
 }
 

@@ -69,3 +69,7 @@ public record PrivacyPolicyDto(string Content, DateTime UpdatedAt);
 public record ConsentRequest(bool Accepted);
 public record ForgotPasswordRequest(string Email);
 public record ResetPasswordRequest(string Token, string NewPassword);
+
+public record CreateUserRequest(string Name, string Email, string Password, UserRole Role, DemoScenario DemoScenario);
+public record UpdateUserRequest(string Name, string Email, UserRole Role, DemoScenario DemoScenario, bool Reactivate);
+public record AssigneeOptionDto(Guid Id, string Name);

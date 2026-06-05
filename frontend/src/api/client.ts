@@ -1,11 +1,14 @@
 import type {
   AdminUser,
+  AssigneeOption,
+  CreateUserPayload,
   DashboardStats,
   LoginResponse,
   Notification,
   SlaSetting,
   TicketDetail,
   TicketSummary,
+  UpdateUserPayload,
   User,
 } from '../types'
 
@@ -120,10 +123,20 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ content }),
       }),
+    uploadAttachment: async (id: string, file: File): Promise<void> => {
+      const form = new FormData()
+      form.append('file', file)
+      await request<void>(`/tickets/${id}/attachments`, { method: 'POST', body: form })
+    },
   },
 
   users: {
     list: () => request<AdminUser[]>('/users'),
+    assignees: () => request<AssigneeOption[]>(`/users/assignees`),
+    create: (body: CreateUserPayload) =>
+      request<AdminUser>('/users', { method: 'POST', body: JSON.stringify(body) }),
+    update: (id: string, body: UpdateUserPayload) =>
+      request<AdminUser>(`/users/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
     softDelete: (id: string) => request<void>(`/users/${id}`, { method: 'DELETE' }),
   },
 
