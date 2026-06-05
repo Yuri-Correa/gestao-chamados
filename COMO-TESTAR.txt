@@ -72,3 +72,10 @@ Na tela de login use os atalhos por cenário.
 Essencial: painel único, sem notificações/PDF/anexos/SLA/LGPD/usuários
 Recomendado: painéis por perfil, notificações, PDF
 Completo: tudo (e-mail em log, anexos, SLA, LGPD, gestão usuários)
+
+8) Monitoramento (console)
+--------------------------
+  docker compose logs -f api
+  # ou terminal do dotnet run
+
+  Observe: HTTP, e-mails demo, reset de senha, erros 403 por cenário.

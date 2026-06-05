@@ -8,13 +8,20 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Serilog;
+using Serilog.Events;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Portfólio/demo: logs somente no console (terminal / docker compose logs).
 Log.Logger = new LoggerConfiguration()
-    .ReadFrom.Configuration(builder.Configuration)
+    .MinimumLevel.Information()
+    .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+    .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
+    .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
     .Enrich.FromLogContext()
-    .WriteTo.Console()
+    .Enrich.WithProperty("App", "GestaoChamados")
+    .WriteTo.Console(
+        outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
     .CreateLogger();
 
 builder.Host.UseSerilog();
@@ -88,6 +95,19 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+app.UseSerilogRequestLogging(options =>
+{
+    options.MessageTemplate = "HTTP {RequestMethod} {RequestPath} → {StatusCode} ({Elapsed:0} ms)";
+    options.GetLevel = (ctx, elapsed, ex) =>
+    {
+        if (ex is not null || ctx.Response.StatusCode >= 500)
+            return LogEventLevel.Error;
+        if (ctx.Response.StatusCode == 403 || elapsed > 2000)
+            return LogEventLevel.Warning;
+        return LogEventLevel.Information;
+    };
+});
+
 app.UseSwagger();
 app.UseSwaggerUI();
 app.UseCors();
@@ -99,6 +119,8 @@ app.Use(async (context, next) =>
     }
     catch (UnauthorizedAccessException ex)
     {
+        Log.Warning("Feature bloqueada 403 {Method} {Path}: {Message}",
+            context.Request.Method, context.Request.Path, ex.Message);
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
         await context.Response.WriteAsJsonAsync(new { message = ex.Message });
     }
@@ -109,6 +131,7 @@ app.MapControllers();
 
 await DemoDataSeeder.SeedAsync(app.Services);
 
+Log.Information("API demo pronta — logs apenas no console. Swagger: /swagger");
 app.Run();
 
 public partial class Program;

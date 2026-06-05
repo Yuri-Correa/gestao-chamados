@@ -98,6 +98,27 @@ Por padrão (`Smtp:Host` vazio) os e-mails são **registrados no log** — ideal
 
 Para produção, preencha em `appsettings.json` ou variáveis de ambiente (`Smtp__Host`, `Smtp__User`, etc.). Notificações do cenário **Completo** e recuperação de senha usam o mesmo serviço (MailKit). Falha no SMTP cai back para log sem derrubar a API.
 
+## Monitoramento (portfólio / demo)
+
+Logs **somente no console** — sem arquivo, sem serviço externo. Ideal para demonstrar o sistema localmente ou em vídeo de portfólio.
+
+**O que aparece no log**
+
+- Requisições HTTP (`GET /api/v1/tickets → 200`)
+- E-mails simulados (quando SMTP não está configurado)
+- Reset de senha com link
+- Erros SMTP e acessos bloqueados por feature flag (`403`)
+
+**Como acompanhar**
+
+```bash
+# Docker — terminal onde rodou compose, ou em outra aba:
+docker compose logs -f api
+
+# Desenvolvimento local (dotnet run):
+# saída direto no terminal da API
+```
+
 ## Licença
 
 Uso interno / projeto demo.
