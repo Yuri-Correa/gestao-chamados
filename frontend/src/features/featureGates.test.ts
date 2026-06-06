@@ -25,6 +25,12 @@ describe('getFeatureFlags', () => {
     expect(canAccessSlaSettings('Attendant', complete)).toBe(false)
   })
 
+  it('habilita anexos em todos os cenários demo', () => {
+    expect(getFeatureFlags('Essential').attachments).toBe(true)
+    expect(getFeatureFlags('Recommended').attachments).toBe(true)
+    expect(getFeatureFlags('Complete').attachments).toBe(true)
+  })
+
   it('restringe gestão de usuários ao papel Admin', () => {
     expect(canAccessAdminUsers('Admin')).toBe(true)
     expect(canAccessAdminUsers('Requester')).toBe(false)

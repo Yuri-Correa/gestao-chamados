@@ -19,7 +19,8 @@ public class TicketServiceTests
         var email = new EmailService(config, NullLogger<EmailService>.Instance);
         var notifications = new NotificationService(db, email);
         var sla = new SlaService(db);
-        return new TicketService(db, sla, notifications);
+        var categories = new TicketCategoryService(db);
+        return new TicketService(db, sla, notifications, email, categories);
     }
 
     private static UserClaims Claims(User u) =>
@@ -35,7 +36,7 @@ public class TicketServiceTests
 
         var svc = CreateService(db);
         var features = DemoFeatureFlags.For(DemoScenario.Complete);
-        var list = await svc.ListAsync(Claims(admin), "impressora", null, TicketStatus.Open, CancellationToken.None);
+        var list = await svc.ListAsync(Claims(admin), "impressora", null, null, TicketStatus.Open, CancellationToken.None);
 
         Assert.Single(list);
         Assert.Equal(ticket.Id, list[0].Id);
@@ -50,7 +51,7 @@ public class TicketServiceTests
         var features = DemoFeatureFlags.For(DemoScenario.Complete);
 
         var detail = await svc.CreateAsync(
-            new CreateTicketRequest("Novo", "Desc", TicketCategory.System, TicketPriority.High),
+            new CreateTicketRequest("Novo", "Desc", TicketCategoryService.SystemRootId, TicketPriority.High),
             Claims(requester),
             features);
 
@@ -69,7 +70,7 @@ public class TicketServiceTests
 
         var updated = await svc.UpdateAsync(
             ticket.Id,
-            new UpdateTicketRequest(ticket.Title, ticket.Description, ticket.Category, ticket.Priority,
+            new UpdateTicketRequest(ticket.Title, ticket.Description, ticket.CategoryItemId!.Value, ticket.Priority,
                 TicketStatus.Resolved, null),
             Claims(admin),
             features);
@@ -106,7 +107,7 @@ public class TicketServiceTests
 
         await svc.UpdateAsync(
             ticket.Id,
-            new UpdateTicketRequest(ticket.Title, ticket.Description, ticket.Category, ticket.Priority,
+            new UpdateTicketRequest(ticket.Title, ticket.Description, ticket.CategoryItemId!.Value, ticket.Priority,
                 TicketStatus.InProgress, attendant.Id),
             Claims(admin),
             features);
@@ -114,6 +115,30 @@ public class TicketServiceTests
         var row = await db.Tickets.FindAsync(ticket.Id);
         Assert.Equal(attendant.Id, row!.AssigneeId);
         Assert.True(await db.Notifications.AnyAsync(n => n.UserId == attendant.Id));
+    }
+
+    [Fact]
+    public async Task CreatePublicAsync_registers_ticket_for_contact()
+    {
+        await using var db = TestDb.Create();
+        var svc = CreateService(db);
+        var email = $"portal.{Guid.NewGuid():N}@example.com";
+
+        var (result, error) = await svc.CreatePublicAsync(
+            new PublicCreateTicketRequest(
+                "Problema no portal",
+                "Descrição detalhada",
+                TicketCategoryService.GeneralRootId,
+                TicketPriority.Medium,
+                "Visitante Teste",
+                email,
+                "11999990000"),
+            CancellationToken.None);
+
+        Assert.Null(error);
+        Assert.NotNull(result);
+        Assert.True(result!.Number > 0);
+        Assert.True(await db.Tickets.AnyAsync(t => t.Number == result.Number));
     }
 }
 

@@ -192,7 +192,9 @@ internal static class TestDb
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
-        return new AppDbContext(options);
+        var db = new AppDbContext(options);
+        SeedCategories(db);
+        return db;
     }
 
     public static User AddUser(AppDbContext db, string email, UserRole role = UserRole.Admin, DemoScenario scenario = DemoScenario.Complete)
@@ -225,6 +227,7 @@ internal static class TestDb
             Title = title,
             Description = "Descrição teste",
             Category = TicketCategory.General,
+            CategoryItemId = TicketCategoryService.GeneralRootId,
             Priority = TicketPriority.Medium,
             Status = status,
             RequesterId = requester.Id,
@@ -234,5 +237,43 @@ internal static class TestDb
         db.Tickets.Add(ticket);
         db.SaveChanges();
         return ticket;
+    }
+
+    private static void SeedCategories(AppDbContext db)
+    {
+        db.TicketCategoryDefinitions.AddRange(
+            new TicketCategoryDefinition
+            {
+                Id = TicketCategoryService.AccessRootId,
+                Name = "Acesso",
+                DefaultPriority = TicketPriority.High,
+                SortOrder = 1,
+                IsActive = true
+            },
+            new TicketCategoryDefinition
+            {
+                Id = TicketCategoryService.SystemRootId,
+                Name = "Sistema",
+                DefaultPriority = TicketPriority.Medium,
+                SortOrder = 2,
+                IsActive = true
+            },
+            new TicketCategoryDefinition
+            {
+                Id = TicketCategoryService.InfrastructureRootId,
+                Name = "Infraestrutura",
+                DefaultPriority = TicketPriority.High,
+                SortOrder = 3,
+                IsActive = true
+            },
+            new TicketCategoryDefinition
+            {
+                Id = TicketCategoryService.GeneralRootId,
+                Name = "Geral",
+                DefaultPriority = TicketPriority.Medium,
+                SortOrder = 4,
+                IsActive = true
+            });
+        db.SaveChanges();
     }
 }

@@ -76,11 +76,12 @@ public class TicketsController(TicketService tickets) : ControllerBase
     public async Task<ActionResult<IReadOnlyList<TicketListItemDto>>> List(
         [FromQuery] string? search,
         [FromQuery] TicketCategory? category,
+        [FromQuery] Guid? categoryItemId,
         [FromQuery] TicketStatus? status,
         CancellationToken ct)
     {
         var user = HttpContext.GetCurrentUser();
-        return Ok(await tickets.ListAsync(user, search, category, status, ct));
+        return Ok(await tickets.ListAsync(user, search, category, categoryItemId, status, ct));
     }
 
     [HttpGet("{id:guid}")]
@@ -97,8 +98,28 @@ public class TicketsController(TicketService tickets) : ControllerBase
     {
         var user = HttpContext.GetCurrentUser();
         var features = HttpContext.GetFeatures();
-        var ticket = await tickets.CreateAsync(request, user, features, ct);
-        return CreatedAtAction(nameof(Get), new { id = ticket.Id }, ticket);
+        try
+        {
+            var ticket = await tickets.CreateAsync(request, user, features, ct);
+            return CreatedAtAction(nameof(Get), new { id = ticket.Id }, ticket);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpPost("public")]
+    [AllowAnonymous]
+    public async Task<ActionResult<PublicTicketCreatedResponse>> CreatePublic(
+        [FromBody] PublicCreateTicketRequest request,
+        CancellationToken ct)
+    {
+        var (result, error) = await tickets.CreatePublicAsync(request, ct);
+        if (error is not null)
+            return BadRequest(new { message = error });
+
+        return Ok(result);
     }
 
     [HttpPut("{id:guid}")]
@@ -108,6 +129,18 @@ public class TicketsController(TicketService tickets) : ControllerBase
         var features = HttpContext.GetFeatures();
         var ticket = await tickets.UpdateAsync(id, request, user, features, ct);
         return ticket is null ? NotFound() : Ok(ticket);
+    }
+}
+
+[ApiController]
+[Route("api/v1/ticket-categories")]
+public class TicketCategoriesController(TicketCategoryService categories) : ControllerBase
+{
+    [HttpGet]
+    [AllowAnonymous]
+    public async Task<ActionResult<IReadOnlyList<TicketCategoryTreeItemDto>>> List(CancellationToken ct)
+    {
+        return Ok(await categories.GetActiveTreeAsync(ct));
     }
 }
 

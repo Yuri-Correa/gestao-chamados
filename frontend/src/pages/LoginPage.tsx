@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { demoAccountGroups, demoPassword } from '../config/demoAccounts'
 import { ThemeToggle } from '../components/ThemeToggle/ThemeToggle'
+import { ChevronDownIcon, PlusCircleIcon } from '../components/icons/Icons'
 import styles from './LoginPage.module.css'
 
 export function LoginPage() {
@@ -12,6 +13,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [demoOpen, setDemoOpen] = useState(false)
 
   if (!isLoading && isAuthenticated) {
     return <Navigate to="/" replace />
@@ -35,11 +37,20 @@ export function LoginPage() {
     setEmail(demoEmail)
     setPassword(demoPassword)
     setError('')
+    setDemoOpen(false)
   }
 
   return (
     <div className={styles.page}>
-      <div className={styles.themeFab}>
+      <div className={styles.authActions}>
+        <Link
+          to="/abrir-chamado"
+          className={styles.authPortalBtn}
+          title="Abrir chamado pelo portal público"
+        >
+          <PlusCircleIcon size={18} />
+          <span className={styles.authPortalLabel}>Abrir chamado</span>
+        </Link>
         <ThemeToggle variant="auth" />
       </div>
       <div className={styles.card}>
@@ -85,26 +96,42 @@ export function LoginPage() {
         </form>
 
         <section className={styles.demoSection}>
-          <h2>Contas de demonstração</h2>
+          <button
+            type="button"
+            className={styles.demoToggle}
+            aria-expanded={demoOpen}
+            aria-controls="demo-accounts-panel"
+            onClick={() => setDemoOpen((open) => !open)}
+          >
+            <span>Contas de demonstração</span>
+            <ChevronDownIcon
+              size={16}
+              className={demoOpen ? styles.demoChevronOpen : styles.demoChevron}
+            />
+          </button>
           <p className={styles.demoHint}>
             Senha padrão: <code>{demoPassword}</code>
           </p>
 
-          {demoAccountGroups.map((group) => (
-            <div key={group.scenario} className={styles.demoGroup}>
-              <h3>{group.label}</h3>
-              <ul>
-                {group.accounts.map((account) => (
-                  <li key={account.email}>
-                    <button type="button" onClick={() => fillDemo(account.email)}>
-                      <span className={styles.accountLabel}>{account.label}</span>
-                      <span className={styles.accountEmail}>{account.email}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+          {demoOpen && (
+            <div id="demo-accounts-panel" className={styles.demoPanel}>
+              {demoAccountGroups.map((group) => (
+                <div key={group.scenario} className={styles.demoGroup}>
+                  <h3>{group.label}</h3>
+                  <ul>
+                    {group.accounts.map((account) => (
+                      <li key={account.email}>
+                        <button type="button" onClick={() => fillDemo(account.email)}>
+                          <span className={styles.accountLabel}>{account.label}</span>
+                          <span className={styles.accountEmail}>{account.email}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
         </section>
       </div>
     </div>

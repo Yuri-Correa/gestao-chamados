@@ -12,9 +12,11 @@ import { LgpdPage } from './pages/LgpdPage'
 import { NotificationsPage } from './pages/NotificationsPage'
 import { ReportsPage } from './pages/ReportsPage'
 import { SettingsSlaPage } from './pages/SettingsSlaPage'
+import { AdminCategoriesPage } from './pages/AdminCategoriesPage'
 import { TicketDetailPage } from './pages/TicketDetailPage'
 import { TicketsListPage } from './pages/TicketsListPage'
 import { NewTicketPage } from './pages/NewTicketPage'
+import { PublicOpenTicketPage } from './pages/PublicOpenTicketPage'
 
 export default function App() {
   return (
@@ -23,6 +25,7 @@ export default function App() {
         <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/abrir-chamado" element={<PublicOpenTicketPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route element={<ProtectedRoute />}>
@@ -35,6 +38,7 @@ export default function App() {
               <Route path="notifications" element={<NotificationsPage />} />
               <Route path="reports" element={<ReportsPage />} />
               <Route path="settings/sla" element={<SettingsSlaPage />} />
+              <Route path="settings/categories" element={<AdminCategoriesPage />} />
               <Route path="lgpd" element={<LgpdPage />} />
             </Route>
           </Route>

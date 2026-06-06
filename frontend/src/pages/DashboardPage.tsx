@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { DashboardMetrics } from '../components/dashboard/DashboardMetrics'
 import { api } from '../api/client'
+import { ListIcon } from '../components/icons/Icons'
 import { useAuth } from '../context/AuthContext'
 import type { DashboardStats } from '../types'
 import { roleLabels } from '../utils/labels'
@@ -99,6 +100,7 @@ export function DashboardPage() {
           </p>
         </div>
         <Link to="/tickets" className="btn btn-primary page-header-cta">
+          <ListIcon size={16} />
           Ver chamados
         </Link>
       </div>

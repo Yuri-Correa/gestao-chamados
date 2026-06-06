@@ -88,33 +88,37 @@ public class UsersController(AppDbContext db, UserAdminService users) : Controll
     public async Task<ActionResult<object>> Update(Guid id, [FromBody] UpdateUserRequest request, CancellationToken ct)
     {
         HttpContext.EnsureFeature(f => f.UserManagement, "Gestão de usuários disponível apenas no cenário Completo.");
-        if (HttpContext.GetCurrentUser().Role != UserRole.Admin)
+        var current = HttpContext.GetCurrentUser();
+        if (current.Role != UserRole.Admin)
             return Forbid();
 
-        var (user, error) = await users.UpdateAsync(id, request, ct);
+        var (user, error) = await users.UpdateAsync(id, current.Id, request, ct);
         if (error is not null)
-            return user is null ? NotFound(new { message = error }) : BadRequest(new { message = error });
+        {
+            if (error is "Usuário não encontrado.")
+                return NotFound(new { message = error });
+            return BadRequest(new { message = error });
+        }
 
         return Ok(MapUser(user!));
     }
 
     [HttpDelete("{id:guid}")]
-    public async Task<IActionResult> SoftDelete(Guid id, CancellationToken ct)
+    public async Task<IActionResult> SoftDelete(Guid id, [FromBody] DeleteUserRequest request, CancellationToken ct)
     {
         HttpContext.EnsureFeature(f => f.UserManagement, "Gestão de usuários disponível apenas no cenário Completo.");
         var current = HttpContext.GetCurrentUser();
         if (current.Role != UserRole.Admin)
             return Forbid();
 
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == id, ct);
-        if (user is null) return NotFound();
-        if (user.Id == current.Id)
-            return BadRequest(new { message = "Não é possível excluir a si mesmo." });
+        var error = await users.SoftDeleteAsync(id, current.Id, request.CurrentPassword, ct);
+        if (error is null)
+            return NoContent();
 
-        user.IsDeleted = true;
-        user.DeletedAt = DateTime.UtcNow;
-        await db.SaveChangesAsync(ct);
-        return NoContent();
+        if (error is "Usuário não encontrado.")
+            return NotFound(new { message = error });
+
+        return BadRequest(new { message = error });
     }
 
     private static object MapUser(User u) => new
@@ -199,6 +203,71 @@ public class SettingsSlaController(SlaService sla) : ControllerBase
 }
 
 [ApiController]
+[Route("api/v1/settings/ticket-categories")]
+[Authorize]
+public class SettingsTicketCategoriesController(TicketCategoryService categories) : ControllerBase
+{
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<TicketCategoryAdminItemDto>>> List(CancellationToken ct)
+    {
+        if (HttpContext.GetCurrentUser().Role != UserRole.Admin)
+            return Forbid();
+        return Ok(await categories.ListAllAsync(ct));
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<TicketCategoryAdminItemDto>> Create(
+        [FromBody] CreateTicketCategoryRequest request,
+        CancellationToken ct)
+    {
+        if (HttpContext.GetCurrentUser().Role != UserRole.Admin)
+            return Forbid();
+
+        var (item, error) = await categories.CreateAsync(request, ct);
+        if (error is not null)
+            return BadRequest(new { message = error });
+        return Created($"/api/v1/settings/ticket-categories/{item!.Id}", item);
+    }
+
+    [HttpPut("{id:guid}")]
+    public async Task<ActionResult<TicketCategoryAdminItemDto>> Update(
+        Guid id,
+        [FromBody] UpdateTicketCategoryRequest request,
+        CancellationToken ct)
+    {
+        if (HttpContext.GetCurrentUser().Role != UserRole.Admin)
+            return Forbid();
+
+        var (item, error) = await categories.UpdateAsync(id, request, ct);
+        if (error is not null)
+        {
+            if (error == "Categoria não encontrada.")
+                return NotFound(new { message = error });
+            return BadRequest(new { message = error });
+        }
+
+        return Ok(item);
+    }
+
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
+    {
+        if (HttpContext.GetCurrentUser().Role != UserRole.Admin)
+            return Forbid();
+
+        var error = await categories.DeleteAsync(id, ct);
+        if (error is not null)
+        {
+            if (error == "Categoria não encontrada.")
+                return NotFound(new { message = error });
+            return BadRequest(new { message = error });
+        }
+
+        return NoContent();
+    }
+}
+
+[ApiController]
 [Route("api/v1/reports")]
 [Authorize]
 public class ReportsController(ReportService reports) : ControllerBase
@@ -222,7 +291,7 @@ public class AttachmentsController(AppDbContext db) : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Upload(Guid id, IFormFile file, CancellationToken ct)
     {
-        HttpContext.EnsureFeature(f => f.Attachments, "Anexos disponíveis apenas no cenário Completo.");
+        HttpContext.EnsureFeature(f => f.Attachments, "Anexos não disponíveis neste cenário.");
         if (file.Length == 0 || file.Length > MaxBytes)
             return BadRequest(new { message = "Arquivo inválido ou maior que 10 MB." });
 

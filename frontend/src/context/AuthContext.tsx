@@ -10,6 +10,7 @@ import {
 import { api, getStoredToken, setStoredToken } from '../api/client'
 import {
   canAccessAdminUsers,
+  canAccessCategorySettings,
   canAccessLgpd,
   canAccessNotifications,
   canAccessReports,
@@ -31,6 +32,7 @@ interface AuthContextValue {
   canNotifications: boolean
   canReports: boolean
   canSlaSettings: boolean
+  canCategorySettings: boolean
   canLgpd: boolean
 }
 
@@ -97,6 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout,
       refreshUser: loadUser,
       canAdminUsers: user ? canAccessAdminUsers(user.role) : false,
+      canCategorySettings: user ? canAccessCategorySettings(user.role) : false,
       canNotifications: canAccessNotifications(flags),
       canReports: canAccessReports(flags),
       canSlaSettings: user ? canAccessSlaSettings(user.role, flags) : false,

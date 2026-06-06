@@ -7,8 +7,8 @@ namespace GestaoChamados.Tests;
 public class DemoFeatureFlagsTests
 {
     [Theory]
-    [InlineData(DemoScenario.Essential, false, false, false, false)]
-    [InlineData(DemoScenario.Recommended, true, false, true, false)]
+    [InlineData(DemoScenario.Essential, false, true, false, false)]
+    [InlineData(DemoScenario.Recommended, true, true, true, false)]
     [InlineData(DemoScenario.Complete, true, true, true, true)]
     public void Maps_scenario_to_core_flags(
         DemoScenario scenario,
@@ -59,7 +59,7 @@ public class DemoFeatureFlagsTests
         Assert.True(flags.Reports);
         Assert.True(flags.RoleDashboards);
         Assert.False(flags.EmailNotifications);
-        Assert.False(flags.Attachments);
+        Assert.True(flags.Attachments);
         Assert.False(flags.UserManagement);
         Assert.Equal("Recomendado", flags.ScenarioLabel);
     }

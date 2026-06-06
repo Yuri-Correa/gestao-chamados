@@ -31,12 +31,13 @@ Sistema web de abertura e gerenciamento de chamados técnicos — **versão Comp
 |------|-----------|
 | **Autenticação** | Login JWT, logout, recuperação de senha (link no log quando SMTP está vazio) |
 | **Chamados** | Criar, editar, filtrar, comentários, histórico, atribuição de responsável |
+| **Portal público** | Abertura de chamado sem login em `/abrir-chamado` (contato + detalhes) |
 | **Perfis** | Administrador, Atendente (analista), Solicitante (cliente) |
 | **Cenários demo** | Essencial / Recomendado / Completo — mesmo código, visibilidade diferente |
 | **Notificações** | In-app (Recomendado e Completo) |
 | **Relatórios** | Por cliente (CNPJ/documento) e por analista, com filtros na tela |
 | **SLA** | Configuração por prioridade e badges de atraso (Completo) |
-| **Anexos** | Upload PDF/imagem (Completo) |
+| **Anexos** | Upload PDF/imagem (todos os cenários) |
 | **LGPD** | Consentimento (Completo) |
 | **Admin** | CRUD de usuários com soft delete (Completo) |
 | **Infra** | Docker Compose (Postgres + API + nginx), logs no console |
@@ -161,7 +162,7 @@ Na tela de login há atalhos agrupados por cenário.
 | Notificações in-app | — | ✅ | ✅ |
 | Relatórios (tela com filtros) | — | ✅ | ✅ |
 | E-mail (log ou SMTP) | — | — | ✅ |
-| Anexos | — | — | ✅ |
+| Anexos | ✅ | ✅ | ✅ |
 | SLA configurável + atraso | — | — | ✅ |
 | LGPD | — | — | ✅ |
 | Gestão de usuários | — | — | ✅ |
@@ -190,7 +191,7 @@ Use o perfil **Completo** (`admin.completo@demo.local` / `Demo@123`) e marque:
   - Solicitante: apenas visão cliente com CNPJ/documento
 - [ ] Usuários — criar, editar, excluir (soft) como admin Completo
 - [ ] Editar chamado e atribuir responsável
-- [ ] Anexos — upload na tela de detalhe (Completo)
+- [ ] Anexos — upload na criação e na tela de detalhe (todos os cenários)
 - [ ] SLA e LGPD (Completo)
 - [ ] Testes backend: `dotnet test` e `.\scripts\check-coverage.ps1`
 - [ ] Testes frontend: `cd frontend && npm test`
@@ -282,7 +283,7 @@ Base: `/api/v1` · Documentação interativa: http://127.0.0.1:5000/swagger/inde
 | `/tickets` | GET, POST | Filtros por perfil |
 | `/tickets/{id}` | GET, PUT | Assignee para admin/atendente |
 | `/tickets/{id}/comments` | POST | Auth antes de gravar |
-| `/tickets/{id}/attachments` | POST | Completo; path sanitizado |
+| `/tickets/{id}/attachments` | POST | Todos os cenários; path sanitizado |
 | `/dashboard/stats` | GET | Métricas por perfil |
 | `/notifications` | GET, PATCH | Recomendado/Completo |
 | `/reports/overview` | GET | Escopo por perfil; filtros no frontend |
@@ -474,8 +475,8 @@ Registro de decisões e armadilhas encontradas durante o desenvolvimento.
 
 ### Layout: responsivo e foco na navegação
 
-- **Problema:** Perfil expandido ocupava >50% da sidebar comprimindo a navegação; breakpoint empilhava a sidebar acima do conteúdo, reduzindo área útil.
-- **Regra:** Desktop (≥1024px) com sidebar 260px fixa, nav `flex:1` com scroll próprio e perfil recolhido no rodapé (accordion de recursos fechado por padrão). Tablet/mobile (<1024px) com nav em drawer e perfil em bottom sheet, `body` em `overflow: hidden` enquanto abertos; fechar drawer ao navegar e sheet ao tocar o backdrop. Status do painel sempre em PT-BR.
+- **Problema:** Perfil expandido ocupava >50% da sidebar comprimindo a navegação; breakpoint empilhava a sidebar acima do conteúdo, reduzindo área útil; scroll da página movia a sidebar junto com o conteúdo em desktop.
+- **Regra:** Desktop (≥1024px) com sidebar 260px **fixa** (`height: 100vh`, shell sem scroll) e **somente** `.main` com `overflow-y: auto`; nav `flex:1` com scroll próprio e perfil recolhido no rodapé (accordion de recursos fechado por padrão). Tablet/mobile (<1024px) com nav em drawer overlay e perfil em bottom sheet, `body` em `overflow: hidden` enquanto abertos; fechar drawer ao navegar e sheet ao tocar o backdrop. Status do painel sempre em PT-BR.
 - **Arquivos:** `Layout.tsx`, `Layout.module.css`, `DashboardPage.tsx`, `DashboardMetrics.tsx`, `index.css`.
 
 ### Pós-demo: cadastro de usuário e definição de senha
@@ -484,6 +485,51 @@ Registro de decisões e armadilhas encontradas durante o desenvolvimento.
 - **Regra prevista:** Ao concluir o cadastro de um novo usuário, enviar **e-mail para o endereço cadastrado** com link seguro e temporário para **definir a senha inicial** (mesmo padrão da recuperação de senha: token + página de reset/definição no front).
 - **Requisitos:** SMTP configurado; `App__ResetPasswordBaseUrl` com a URL pública do front; envio somente após persistência bem-sucedida; falha de envio registrada em log, sem senha em texto claro no e-mail.
 - **Status:** Não implementado — requisito documentado para go-live fora da demo.
+
+### Admin usuários: exclusão e edição com confirmação por senha
+
+- **Regra:** Ações da tabela usam ícones (editar/excluir). **Excluir** e **atualizar** abrem modal pedindo a **senha do administrador logado**. API valida `currentPassword` no `PUT` e `DELETE /users/{id}`.
+- **Teste:** `SoftDelete_requires_admin_password` · `Update_requires_admin_password` (integração) · `SoftDeleteAsync_*` · `UpdateAsync_reactivates_deleted_user` (unitário) · `ConfirmDeleteUserModal` · `ConfirmEditUserModal` (Vitest).
+
+### UI: ritmo entre campos e botões em formulários
+
+- **Problema:** Botões de ação colados ao último campo (`.form-card` sem coluna flex; `.action-row` sem respiro após `.form-grid`).
+- **Regra:** `.form-card` em coluna flex com `gap: 1rem`; margem extra `--space-xs` antes de `.action-row` e botões submit (`margin-top` + `align-self: flex-start`).
+
+### Portal público: abertura de chamado sem login
+
+- **Rota:** `/abrir-chamado` (SPA) · `POST /api/v1/tickets/public` (`[AllowAnonymous]`).
+- **Formulário:** dados de contato (nome, e-mail, telefone opcional) + título, descrição, categoria e prioridade sugerida. Layout auth (card central, toggle de tema).
+- **Confirmação na demo:** `window.alert` com número do chamado após sucesso — **sem envio real de e-mail na UI**.
+- **E-mail encaminhado (produção):** `TicketService.SendTicketOpenedConfirmationAsync` registra envio via `EmailService` (log quando SMTP vazio); ativar SMTP + template para go-live.
+- **Login:** link “Abrir chamado pelo portal público” na tela de login.
+- **Teste:** `CreatePublicAsync_registers_ticket_for_contact` (unitário) · `Public_create_does_not_require_auth` (integração).
+
+### Detalhe do chamado: status por dropdown
+
+- **Problema:** Vários botões de status (“Em andamento”, “Resolver”, etc.) poluíam a toolbar e geravam cliques acidentais.
+- **Regra:** Painel único com `<select>` de status + botão **Confirmar status** (desabilitado se status igual ao atual). Hero card com número, título e badges; layout 2 colunas (descrição/comentários + metadados/anexos).
+- **Confirmação na demo:** `window.alert` após alteração bem-sucedida.
+- **E-mail encaminhado (produção):** `SendTicketStatusConfirmationAsync` no `UpdateAsync` quando status muda — log SMTP na demo.
+- **Arquivos:** `TicketDetailPage.tsx`, `ticketStatuses.ts`, `index.css` (`.ticket-detail__*`).
+
+### UI: ícones em botões (auditoria P0–P2)
+
+- **Escopo:** Padrão `icon-action-btn` estendido a notificações, relatórios e layout; CTAs primárias com ícone + texto (`gap: 6px`); ícone-only só em listas/tabelas com `aria-label` + `title`.
+- **P0:** NotificationsPage (`CheckCircleIcon`, `ExternalLinkIcon`); ReportsPage expand/collapse (`ChevronDown`/`ChevronUp`); TicketsList “Novo chamado” (`PlusIcon`).
+- **P1/P2:** Layout (`MenuIcon`, `XIcon`, `LogOutIcon`, chevrons SVG); TicketDetail, SLA, auth e portal com ícones contextuais.
+- **Unicode removido:** `☰` e `✕` substituídos por SVG em `Icons.tsx` (`strokeWidth 1.75`).
+- **Arquivos:** `frontend/src/components/icons/Icons.tsx`, páginas listadas acima, `index.css` (`.btn`, `.icon-action-btn`).
+- **Teste:** `Icons.test.tsx` (Vitest) · validação visual manual em tema claro/escuro.
+
+### Roadmap: embed em sites de clientes (futuro)
+
+- **Contexto:** O portal `/abrir-chamado` e `POST /api/v1/tickets/public` já permitem abertura anônima; isso é base para acoplamento externo, mas **não** equivale a plugin pronto para e-commerce ou hospedagem.
+- **Fase 1 (MVP embed):** iframe ou link com `tenantId` + branding por config; restringir CORS e exigir API key no endpoint público; rate limit e CAPTCHA anti-spam.
+- **Fase 2:** widget JS (`<script>` + Shadow DOM) reutilizando a mesma API pública.
+- **Fase 3:** integrações nativas sob demanda (ex.: WooCommerce, Shopify, painéis de hospedagem) — cada plataforma exige plugin próprio; lógica central permanece na API.
+- **Pré-requisitos de produção:** multi-tenant (isolamento por cliente B2B), chave por origem, campos customizados (ex.: `#pedido`), LGPD no embed; **restringir CORS** (hoje `AllowAnyOrigin` na demo) e rate limit no `POST /tickets/public`.
+- **Status:** Possibilidade documentada — **não implementado** nesta demo.
 
 ---
 

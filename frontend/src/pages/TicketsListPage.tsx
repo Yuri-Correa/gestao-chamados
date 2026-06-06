@@ -1,22 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
+import { PlusIcon } from '../components/icons/Icons'
 import { useAuth } from '../context/AuthContext'
-import type { TicketCategory, TicketStatus, TicketSummary } from '../types'
-import {
-  formatDate,
-  ticketCategoryLabels,
-  ticketPriorityLabels,
-  ticketStatusLabels,
-} from '../utils/labels'
+import type { TicketCategoryTreeItem, TicketStatus, TicketSummary } from '../types'
+import { formatDate, ticketPriorityLabels, ticketStatusLabels } from '../utils/labels'
 
 export function TicketsListPage() {
   const { flags } = useAuth()
   const [tickets, setTickets] = useState<TicketSummary[]>([])
+  const [categories, setCategories] = useState<TicketCategoryTreeItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
-  const [category, setCategory] = useState<TicketCategory | ''>('')
+  const [categoryItemId, setCategoryItemId] = useState('')
   const [status, setStatus] = useState<TicketStatus | ''>('')
 
   useEffect(() => {
@@ -24,7 +21,7 @@ export function TicketsListPage() {
       try {
         const params: Record<string, string> = {}
         if (search) params.search = search
-        if (category) params.category = category
+        if (categoryItemId) params.categoryItemId = categoryItemId
         if (status) params.status = status
         const data = await api.tickets.list(Object.keys(params).length ? params : undefined)
         setTickets(data)
@@ -35,7 +32,14 @@ export function TicketsListPage() {
       }
     }
     void load()
-  }, [search, category, status])
+  }, [search, categoryItemId, status])
+
+  useEffect(() => {
+    api.ticketCategories
+      .listActiveTree()
+      .then(setCategories)
+      .catch(() => {})
+  }, [])
 
   const filtered = tickets
 
@@ -56,6 +60,7 @@ export function TicketsListPage() {
           <p className="page-subtitle">{filtered.length} registros encontrados</p>
         </div>
         <Link to="/tickets/new" className="btn btn-primary">
+          <PlusIcon size={16} />
           Novo chamado
         </Link>
       </div>
@@ -68,12 +73,20 @@ export function TicketsListPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <select value={category} onChange={(e) => setCategory(e.target.value as TicketCategory | '')}>
+        <select value={categoryItemId} onChange={(e) => setCategoryItemId(e.target.value)}>
           <option value="">Todas categorias</option>
-          <option value="Access">Acesso</option>
-          <option value="System">Sistema</option>
-          <option value="Infrastructure">Infraestrutura</option>
-          <option value="General">Geral</option>
+          {categories.map((parent) => (
+            <option key={parent.id} value={parent.id}>
+              {parent.name}
+            </option>
+          ))}
+          {categories.flatMap((parent) =>
+            parent.children.map((child) => (
+              <option key={child.id} value={child.id}>
+                {parent.name} / {child.name}
+              </option>
+            )),
+          )}
         </select>
         <select value={status} onChange={(e) => setStatus(e.target.value as TicketStatus | '')}>
           <option value="">Todos status</option>
@@ -118,7 +131,9 @@ export function TicketsListPage() {
                   <td>{ticket.title}</td>
                   <td>
                     <span className="badge badge-neutral">
-                      {ticketCategoryLabels[ticket.category]}
+                      {ticket.subCategoryName
+                        ? `${ticket.categoryName} / ${ticket.subCategoryName}`
+                        : ticket.categoryName ?? ticket.category}
                     </span>
                   </td>
                   <td>

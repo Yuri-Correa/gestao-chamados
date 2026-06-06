@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Navigate } from 'react-router-dom'
 import { api } from '../api/client'
+import { ChevronDownIcon, ChevronUpIcon, ExternalLinkIcon } from '../components/icons/Icons'
 import { useAuth } from '../context/AuthContext'
 import type {
   AnalystReportRow,
@@ -89,8 +90,13 @@ function TicketHistoryTable({
               {showAssignee && <td>{ticket.assigneeName ?? '—'}</td>}
               <td>{new Date(ticket.openedAt).toLocaleString('pt-BR')}</td>
               <td>
-                <Link to={`/tickets/${ticket.id}`} className="btn btn-secondary btn-sm">
-                  Ver
+                <Link
+                  to={`/tickets/${ticket.id}`}
+                  className="icon-action-btn"
+                  aria-label={`Ver chamado #${ticket.number}`}
+                  title={`Ver chamado #${ticket.number}`}
+                >
+                  <ExternalLinkIcon size={16} />
                 </Link>
               </td>
             </tr>
@@ -147,10 +153,13 @@ function ClientSummaryTable({
                   <td>
                     <button
                       type="button"
-                      className="btn btn-secondary btn-sm"
+                      className="icon-action-btn"
+                      aria-expanded={isOpen}
+                      aria-label={isOpen ? 'Ocultar chamados' : 'Ver chamados'}
+                      title={isOpen ? 'Ocultar chamados' : 'Ver chamados'}
                       onClick={() => setExpanded(isOpen ? null : key)}
                     >
-                      {isOpen ? 'Ocultar' : 'Chamados'}
+                      {isOpen ? <ChevronUpIcon size={16} /> : <ChevronDownIcon size={16} />}
                     </button>
                   </td>
                 </tr>
@@ -210,10 +219,13 @@ function AnalystSummaryTable({
                   <td>
                     <button
                       type="button"
-                      className="btn btn-secondary btn-sm"
+                      className="icon-action-btn"
+                      aria-expanded={isOpen}
+                      aria-label={isOpen ? 'Ocultar chamados' : 'Ver chamados'}
+                      title={isOpen ? 'Ocultar chamados' : 'Ver chamados'}
                       onClick={() => setExpanded(isOpen ? null : row.analystId)}
                     >
-                      {isOpen ? 'Ocultar' : 'Chamados'}
+                      {isOpen ? <ChevronUpIcon size={16} /> : <ChevronDownIcon size={16} />}
                     </button>
                   </td>
                 </tr>

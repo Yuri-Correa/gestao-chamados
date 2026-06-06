@@ -1,14 +1,18 @@
 import type {
   AdminUser,
   AssigneeOption,
+  CreateTicketCategoryPayload,
   CreateUserPayload,
   DashboardStats,
   LoginResponse,
   Notification,
   ReportsOverview,
   SlaSetting,
+  TicketCategoryAdminItem,
+  TicketCategoryTreeItem,
   TicketDetail,
   TicketSummary,
+  UpdateTicketCategoryPayload,
   UpdateUserPayload,
   User,
 } from '../types'
@@ -113,10 +117,24 @@ export const api = {
     create: (body: {
       title: string
       description: string
-      category: string
-      priority: string
+      categoryItemId: string
+      priority?: string
     }) =>
       request<TicketDetail>('/tickets', { method: 'POST', body: JSON.stringify(body) }),
+    createPublic: (body: {
+      title: string
+      description: string
+      categoryItemId: string
+      priority?: string
+      contactName: string
+      contactEmail: string
+      contactPhone?: string
+    }) =>
+      request<{ number: number; id: string; message: string }>(
+        '/tickets/public',
+        { method: 'POST', body: JSON.stringify(body) },
+        true,
+      ),
     update: (id: string, body: Record<string, unknown>) =>
       request<TicketDetail>(`/tickets/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
     addComment: (id: string, content: string) =>
@@ -138,7 +156,30 @@ export const api = {
       request<AdminUser>('/users', { method: 'POST', body: JSON.stringify(body) }),
     update: (id: string, body: UpdateUserPayload) =>
       request<AdminUser>(`/users/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
-    softDelete: (id: string) => request<void>(`/users/${id}`, { method: 'DELETE' }),
+    softDelete: (id: string, currentPassword: string) =>
+      request<void>(`/users/${id}`, {
+        method: 'DELETE',
+        body: JSON.stringify({ currentPassword }),
+      }),
+  },
+
+  ticketCategories: {
+    listActiveTree: () => request<TicketCategoryTreeItem[]>('/ticket-categories', {}, true),
+    listAllSettings: () => request<TicketCategoryAdminItem[]>('/settings/ticket-categories'),
+    create: (body: CreateTicketCategoryPayload) =>
+      request<TicketCategoryAdminItem>('/settings/ticket-categories', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    update: (id: string, body: UpdateTicketCategoryPayload) =>
+      request<TicketCategoryAdminItem>(`/settings/ticket-categories/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(body),
+      }),
+    remove: (id: string) =>
+      request<void>(`/settings/ticket-categories/${id}`, {
+        method: 'DELETE',
+      }),
   },
 
   notifications: {

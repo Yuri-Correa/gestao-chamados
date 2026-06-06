@@ -1,6 +1,9 @@
 import { type FormEvent, useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { api } from '../api/client'
+import { ConfirmDeleteUserModal } from '../components/ConfirmDeleteUserModal/ConfirmDeleteUserModal'
+import { ConfirmEditUserModal } from '../components/ConfirmEditUserModal/ConfirmEditUserModal'
+import { PencilIcon, TrashIcon, XIcon } from '../components/icons/Icons'
 import { useAuth } from '../context/AuthContext'
 import type { AdminUser, DemoScenario, UserRole } from '../types'
 import { formatDate, roleLabels, scenarioLabels } from '../utils/labels'
@@ -22,6 +25,13 @@ export function AdminUsersPage() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<AdminUser | null>(null)
+  const [deletePassword, setDeletePassword] = useState('')
+  const [deleteError, setDeleteError] = useState('')
+  const [deleting, setDeleting] = useState(false)
+  const [editConfirmOpen, setEditConfirmOpen] = useState(false)
+  const [editPassword, setEditPassword] = useState('')
+  const [editError, setEditError] = useState('')
 
   const load = async () => {
     try {
@@ -53,32 +63,86 @@ export function AdminUsersPage() {
       demoScenario: user.demoScenario,
       reactivate: false,
     })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const openDeleteModal = (user: AdminUser) => {
+    setDeleteTarget(user)
+    setDeletePassword('')
+    setDeleteError('')
+  }
+
+  const closeDeleteModal = () => {
+    setDeleteTarget(null)
+    setDeletePassword('')
+    setDeleteError('')
+  }
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await api.users.softDelete(deleteTarget.id, deletePassword)
+      setUsers((prev) =>
+        prev.map((u) => (u.id === deleteTarget.id ? { ...u, isDeleted: true } : u)),
+      )
+      closeDeleteModal()
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Erro ao excluir usuário')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  const closeEditModal = () => {
+    setEditConfirmOpen(false)
+    setEditPassword('')
+    setEditError('')
+  }
+
+  const confirmEdit = async () => {
+    if (!editingId) return
+    setSaving(true)
+    setEditError('')
+    try {
+      const updated = await api.users.update(editingId, {
+        name: form.name,
+        email: form.email,
+        role: form.role,
+        demoScenario: form.demoScenario,
+        reactivate: form.reactivate,
+        currentPassword: editPassword,
+      })
+      setUsers((prev) => prev.map((u) => (u.id === editingId ? updated : u)))
+      closeEditModal()
+      resetForm()
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : 'Erro ao salvar usuário')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    setSaving(true)
     setError('')
+    if (editingId) {
+      setEditPassword('')
+      setEditError('')
+      setEditConfirmOpen(true)
+      return
+    }
+    setSaving(true)
     try {
-      if (editingId) {
-        const updated = await api.users.update(editingId, {
-          name: form.name,
-          email: form.email,
-          role: form.role,
-          demoScenario: form.demoScenario,
-          reactivate: form.reactivate,
-        })
-        setUsers((prev) => prev.map((u) => (u.id === editingId ? updated : u)))
-      } else {
-        const created = await api.users.create({
-          name: form.name,
-          email: form.email,
-          password: form.password,
-          role: form.role,
-          demoScenario: form.demoScenario,
-        })
-        setUsers((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)))
-      }
+      const created = await api.users.create({
+        name: form.name,
+        email: form.email,
+        password: form.password,
+        role: form.role,
+        demoScenario: form.demoScenario,
+      })
+      setUsers((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)))
       resetForm()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao salvar usuário')
@@ -182,6 +246,7 @@ export function AdminUsersPage() {
           </button>
           {editingId && (
             <button type="button" className="btn btn-secondary" onClick={resetForm}>
+              <XIcon size={16} />
               Cancelar
             </button>
           )}
@@ -221,27 +286,25 @@ export function AdminUsersPage() {
                 </td>
                 <td>{formatDate(user.createdAt)}</td>
                 <td>
-                  <div className="action-row">
-                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => startEdit(user)}>
-                      Editar
+                  <div className="icon-action-group">
+                    <button
+                      type="button"
+                      className="icon-action-btn"
+                      onClick={() => startEdit(user)}
+                      aria-label={`Editar ${user.name}`}
+                      title="Editar"
+                    >
+                      <PencilIcon size={16} />
                     </button>
                     {!user.isDeleted && (
                       <button
                         type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={async () => {
-                          if (!confirm(`Excluir ${user.name}?`)) return
-                          try {
-                            await api.users.softDelete(user.id)
-                            setUsers((prev) =>
-                              prev.map((u) => (u.id === user.id ? { ...u, isDeleted: true } : u)),
-                            )
-                          } catch (err) {
-                            setError(err instanceof Error ? err.message : 'Erro ao excluir')
-                          }
-                        }}
+                        className="icon-action-btn icon-action-btn--danger"
+                        onClick={() => openDeleteModal(user)}
+                        aria-label={`Excluir ${user.name}`}
+                        title="Excluir"
                       >
-                        Excluir
+                        <TrashIcon size={16} />
                       </button>
                     )}
                   </div>
@@ -251,6 +314,28 @@ export function AdminUsersPage() {
           </tbody>
         </table>
       </div>
+
+      <ConfirmDeleteUserModal
+        open={deleteTarget !== null}
+        userName={deleteTarget?.name ?? ''}
+        password={deletePassword}
+        error={deleteError}
+        loading={deleting}
+        onPasswordChange={setDeletePassword}
+        onConfirm={() => void confirmDelete()}
+        onCancel={closeDeleteModal}
+      />
+
+      <ConfirmEditUserModal
+        open={editConfirmOpen}
+        userName={users.find((u) => u.id === editingId)?.name ?? ''}
+        password={editPassword}
+        error={editError}
+        loading={saving}
+        onPasswordChange={setEditPassword}
+        onConfirm={() => void confirmEdit()}
+        onCancel={closeEditModal}
+      />
     </div>
   )
 }

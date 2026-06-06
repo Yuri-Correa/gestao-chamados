@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { api } from '../api/client'
+import { CheckCircleIcon, ExternalLinkIcon } from '../components/icons/Icons'
 import { useAuth } from '../context/AuthContext'
 import type { Notification } from '../types'
 import { formatDate } from '../utils/labels'
@@ -79,17 +80,24 @@ export function NotificationsPage() {
               </div>
               <div className="notification-actions">
                 {n.ticketId && (
-                  <Link to={`/tickets/${n.ticketId}`} className="btn btn-secondary btn-sm">
-                    Ver chamado
+                  <Link
+                    to={`/tickets/${n.ticketId}`}
+                    className="icon-action-btn"
+                    aria-label={`Ver chamado relacionado`}
+                    title="Ver chamado"
+                  >
+                    <ExternalLinkIcon size={16} />
                   </Link>
                 )}
                 {!n.isRead && (
                   <button
                     type="button"
-                    className="btn btn-primary btn-sm"
+                    className="icon-action-btn"
+                    aria-label="Marcar como lida"
+                    title="Marcar como lida"
                     onClick={() => void markRead(n.id)}
                   >
-                    Marcar lida
+                    <CheckCircleIcon size={16} />
                   </button>
                 )}
               </div>

@@ -1,6 +1,7 @@
 using GestaoChamados.Domain.Entities;
 using GestaoChamados.Domain.Enums;
 using GestaoChamados.Infrastructure.Data;
+using GestaoChamados.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -19,6 +20,8 @@ public static class DemoDataSeeder
             await db.Database.MigrateAsync();
         else
             await db.Database.EnsureCreatedAsync();
+
+        await EnsureCategoriesAsync(db);
 
         if (await db.Users.AnyAsync())
         {
@@ -45,7 +48,7 @@ public static class DemoDataSeeder
 
         await db.SaveChangesAsync();
 
-        var tickets = CreateSampleTickets(users);
+        var tickets = CreateSampleTickets(users, db);
         db.Tickets.AddRange(tickets);
         await db.SaveChangesAsync();
 
@@ -150,8 +153,11 @@ public static class DemoDataSeeder
         ConsentGiven = scenario == DemoScenario.Complete
     };
 
-    private static List<Ticket> CreateSampleTickets(List<User> users)
+    private static List<Ticket> CreateSampleTickets(List<User> users, AppDbContext db)
     {
+        var accessId = TicketCategoryService.AccessRootId;
+        var generalId = TicketCategoryService.GeneralRootId;
+        var infraId = TicketCategoryService.InfrastructureRootId;
         var tickets = new List<Ticket>();
         var number = 1000;
 
@@ -167,6 +173,7 @@ public static class DemoDataSeeder
                 Title = $"[{scenario}] Acesso ao sistema indisponível",
                 Description = "Usuário não consegue autenticar após troca de senha.",
                 Category = TicketCategory.Access,
+                CategoryItemId = accessId,
                 Priority = TicketPriority.High,
                 Status = TicketStatus.InProgress,
                 RequesterId = requester.Id,
@@ -181,6 +188,7 @@ public static class DemoDataSeeder
                 Title = $"[{scenario}] Solicitação de novo equipamento",
                 Description = "Notebook para novo colaborador do financeiro.",
                 Category = TicketCategory.General,
+                CategoryItemId = generalId,
                 Priority = TicketPriority.Medium,
                 Status = TicketStatus.Open,
                 RequesterId = requester.Id,
@@ -199,6 +207,7 @@ public static class DemoDataSeeder
                 Title = "[Complete] VPN corporativa instável",
                 Description = "Segundo solicitante da mesma organização Acme.",
                 Category = TicketCategory.Infrastructure,
+                CategoryItemId = infraId,
                 Priority = TicketPriority.High,
                 Status = TicketStatus.Open,
                 RequesterId = completeSecond.Id,
@@ -208,6 +217,97 @@ public static class DemoDataSeeder
         }
 
         return tickets;
+    }
+
+    private static async Task EnsureCategoriesAsync(AppDbContext db)
+    {
+        var requiredRoots = new[]
+        {
+            (TicketCategoryService.AccessRootId, "Acesso", TicketPriority.High, TicketCategory.Access),
+            (TicketCategoryService.SystemRootId, "Sistema", TicketPriority.Medium, TicketCategory.System),
+            (TicketCategoryService.InfrastructureRootId, "Infraestrutura", TicketPriority.High, TicketCategory.Infrastructure),
+            (TicketCategoryService.GeneralRootId, "Geral", TicketPriority.Medium, TicketCategory.General)
+        };
+
+        foreach (var (id, name, priority, _) in requiredRoots)
+        {
+            var existing = await db.TicketCategoryDefinitions.FirstOrDefaultAsync(c => c.Id == id);
+            if (existing is null)
+            {
+                db.TicketCategoryDefinitions.Add(new TicketCategoryDefinition
+                {
+                    Id = id,
+                    Name = name,
+                    DefaultPriority = priority,
+                    SortOrder = Array.FindIndex(requiredRoots, x => x.Item1 == id) + 1,
+                    IsActive = true
+                });
+            }
+            else
+            {
+                existing.Name = name;
+                existing.DefaultPriority = priority;
+                existing.IsActive = true;
+            }
+        }
+
+        await db.SaveChangesAsync();
+
+        var demoChildren = new (Guid Id, Guid ParentId, string Name, TicketPriority Priority, int SortOrder)[]
+        {
+            (Guid.Parse("55555555-1111-1111-1111-111111111111"), TicketCategoryService.AccessRootId, "Reset de senha", TicketPriority.Medium, 1),
+            (Guid.Parse("55555555-2222-2222-2222-222222222222"), TicketCategoryService.AccessRootId, "Permissão de acesso", TicketPriority.High, 2),
+            (Guid.Parse("66666666-1111-1111-1111-111111111111"), TicketCategoryService.SystemRootId, "Erro na aplicação", TicketPriority.High, 1),
+            (Guid.Parse("66666666-2222-2222-2222-222222222222"), TicketCategoryService.SystemRootId, "Lentidão", TicketPriority.Medium, 2),
+            (Guid.Parse("77777777-1111-1111-1111-111111111111"), TicketCategoryService.InfrastructureRootId, "Rede/VPN", TicketPriority.High, 1),
+            (Guid.Parse("77777777-2222-2222-2222-222222222222"), TicketCategoryService.InfrastructureRootId, "Hardware", TicketPriority.Medium, 2),
+            (Guid.Parse("88888888-1111-1111-1111-111111111111"), TicketCategoryService.GeneralRootId, "Dúvida funcional", TicketPriority.Low, 1),
+            (Guid.Parse("88888888-2222-2222-2222-222222222222"), TicketCategoryService.GeneralRootId, "Solicitação", TicketPriority.Medium, 2)
+        };
+
+        foreach (var child in demoChildren)
+        {
+            var existing = await db.TicketCategoryDefinitions.FirstOrDefaultAsync(c => c.Id == child.Id);
+            if (existing is null)
+            {
+                db.TicketCategoryDefinitions.Add(new TicketCategoryDefinition
+                {
+                    Id = child.Id,
+                    ParentId = child.ParentId,
+                    Name = child.Name,
+                    DefaultPriority = child.Priority,
+                    SortOrder = child.SortOrder,
+                    IsActive = true
+                });
+            }
+            else
+            {
+                existing.ParentId = child.ParentId;
+                existing.Name = child.Name;
+                existing.DefaultPriority = child.Priority;
+                existing.SortOrder = child.SortOrder;
+                existing.IsActive = true;
+            }
+        }
+
+        await db.SaveChangesAsync();
+
+        var ticketsWithoutCategory = await db.Tickets.Where(t => t.CategoryItemId == null).ToListAsync();
+        if (ticketsWithoutCategory.Count > 0)
+        {
+            foreach (var ticket in ticketsWithoutCategory)
+            {
+                ticket.CategoryItemId = ticket.Category switch
+                {
+                    TicketCategory.Access => TicketCategoryService.AccessRootId,
+                    TicketCategory.System => TicketCategoryService.SystemRootId,
+                    TicketCategory.Infrastructure => TicketCategoryService.InfrastructureRootId,
+                    _ => TicketCategoryService.GeneralRootId
+                };
+            }
+
+            await db.SaveChangesAsync();
+        }
     }
 
     private static string TitleCase(string value) =>

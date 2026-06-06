@@ -1,6 +1,7 @@
 using GestaoChamados.Application.Dtos;
 using GestaoChamados.Domain.Enums;
 using GestaoChamados.Infrastructure.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace GestaoChamados.Tests;
 
@@ -42,9 +43,10 @@ public class UserAdminServiceTests
         existing.IsDeleted = true;
         await db.SaveChangesAsync();
 
+        var admin = TestDb.AddUser(db, "admin-upd@test.local", UserRole.Admin);
         var svc = new UserAdminService(db);
-        var (user, error) = await svc.UpdateAsync(existing.Id, new UpdateUserRequest(
-            existing.Name, existing.Email, UserRole.Requester, DemoScenario.Complete, Reactivate: true));
+        var (user, error) = await svc.UpdateAsync(existing.Id, admin.Id, new UpdateUserRequest(
+            existing.Name, existing.Email, UserRole.Requester, DemoScenario.Complete, Reactivate: true, CurrentPassword: TestDb.Password));
 
         Assert.Null(error);
         Assert.False(user!.IsDeleted);
@@ -59,5 +61,33 @@ public class UserAdminServiceTests
 
         var list = await svc.ListAssigneesAsync();
         Assert.Single(list);
+    }
+
+    [Fact]
+    public async Task SoftDeleteAsync_rejects_wrong_password()
+    {
+        await using var db = TestDb.Create();
+        var admin = TestDb.AddUser(db, "admin@test.local", UserRole.Admin);
+        var target = TestDb.AddUser(db, "target@test.local", UserRole.Requester);
+        var svc = new UserAdminService(db);
+
+        var error = await svc.SoftDeleteAsync(target.Id, admin.Id, "SenhaErrada", CancellationToken.None);
+
+        Assert.Equal("Senha incorreta.", error);
+        Assert.False(db.Users.IgnoreQueryFilters().First(u => u.Id == target.Id).IsDeleted);
+    }
+
+    [Fact]
+    public async Task SoftDeleteAsync_soft_deletes_with_valid_password()
+    {
+        await using var db = TestDb.Create();
+        var admin = TestDb.AddUser(db, "admin@test.local", UserRole.Admin);
+        var target = TestDb.AddUser(db, "target@test.local", UserRole.Requester);
+        var svc = new UserAdminService(db);
+
+        var error = await svc.SoftDeleteAsync(target.Id, admin.Id, TestDb.Password, CancellationToken.None);
+
+        Assert.Null(error);
+        Assert.True(db.Users.IgnoreQueryFilters().First(u => u.Id == target.Id).IsDeleted);
     }
 }

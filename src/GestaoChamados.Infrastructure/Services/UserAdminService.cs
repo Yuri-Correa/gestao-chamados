@@ -40,8 +40,15 @@ public class UserAdminService(AppDbContext db)
         return (user, null);
     }
 
-    public async Task<(User? User, string? Error)> UpdateAsync(Guid id, UpdateUserRequest req, CancellationToken ct = default)
+    public async Task<(User? User, string? Error)> UpdateAsync(Guid id, Guid actorId, UpdateUserRequest req, CancellationToken ct = default)
     {
+        var actor = await db.Users.FirstOrDefaultAsync(u => u.Id == actorId, ct);
+        if (actor is null)
+            return (null, "Usuário não autenticado.");
+
+        if (string.IsNullOrWhiteSpace(req.CurrentPassword) || !BCrypt.Net.BCrypt.Verify(req.CurrentPassword, actor.PasswordHash))
+            return (null, "Senha incorreta.");
+
         var user = await db.Users.IgnoreQueryFilters().FirstOrDefaultAsync(u => u.Id == id, ct);
         if (user is null)
             return (null, "Usuário não encontrado.");
@@ -64,5 +71,30 @@ public class UserAdminService(AppDbContext db)
 
         await db.SaveChangesAsync(ct);
         return (user, null);
+    }
+
+    public async Task<string?> SoftDeleteAsync(Guid targetId, Guid actorId, string currentPassword, CancellationToken ct = default)
+    {
+        var actor = await db.Users.FirstOrDefaultAsync(u => u.Id == actorId, ct);
+        if (actor is null)
+            return "Usuário não autenticado.";
+
+        if (string.IsNullOrWhiteSpace(currentPassword) || !BCrypt.Net.BCrypt.Verify(currentPassword, actor.PasswordHash))
+            return "Senha incorreta.";
+
+        if (targetId == actorId)
+            return "Não é possível excluir a si mesmo.";
+
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == targetId, ct);
+        if (user is null)
+            return "Usuário não encontrado.";
+
+        if (user.IsDeleted)
+            return "Usuário já está excluído.";
+
+        user.IsDeleted = true;
+        user.DeletedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync(ct);
+        return null;
     }
 }

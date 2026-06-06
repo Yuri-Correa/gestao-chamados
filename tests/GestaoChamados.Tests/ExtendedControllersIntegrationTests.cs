@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text;
 using GestaoChamados.Infrastructure.Data;
 using GestaoChamados.Infrastructure.Seed;
+using GestaoChamados.Infrastructure.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GestaoChamados.Tests;
@@ -128,6 +129,25 @@ public class ExtendedControllersIntegrationTests : IClassFixture<GestaoChamadosW
     }
 
     [Fact]
+    public async Task Attachment_upload_works_in_essential_scenario()
+    {
+        await AuthenticateAsAsync("solicitante.essencial@demo.local");
+        var ticketId = await CreateTicketAsync("Anexo essencial");
+
+        var form = new MultipartFormDataContent();
+        var payload = new ByteArrayContent(Encoding.UTF8.GetBytes("%PDF-1.4 fake"));
+        payload.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+        form.Add(payload, "file", "doc.pdf");
+
+        var upload = await _client.PostAsync($"/api/v1/tickets/{ticketId}/attachments", form);
+        upload.EnsureSuccessStatusCode();
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.True(db.TicketAttachments.Any(a => a.TicketId == ticketId));
+    }
+
+    [Fact]
     public async Task Comment_on_foreign_ticket_returns_not_found_or_forbidden_and_does_not_persist()
     {
         await AuthenticateAsAsync("solicitante.completo@demo.local");
@@ -178,7 +198,7 @@ public class ExtendedControllersIntegrationTests : IClassFixture<GestaoChamadosW
         {
             title,
             description = "Criado por teste de integração",
-            category = "General",
+            categoryItemId = TicketCategoryService.GeneralRootId,
             priority = "Medium"
         });
         create.EnsureSuccessStatusCode();

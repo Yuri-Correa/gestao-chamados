@@ -10,7 +10,15 @@ import { useAuth } from '../../context/AuthContext'
 import type { DemoScenario } from '../../types'
 import type { FeatureFlags } from '../../features/featureGates'
 import { roleLabels, scenarioLabels } from '../../utils/labels'
-import { BellIcon } from '../icons/Icons'
+import {
+  BellIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  ChevronUpIcon,
+  LogOutIcon,
+  MenuIcon,
+  XIcon,
+} from '../icons/Icons'
 import { ThemeToggle } from '../ThemeToggle/ThemeToggle'
 import styles from './Layout.module.css'
 
@@ -48,6 +56,7 @@ export function Layout() {
     login,
     logout,
     canAdminUsers,
+    canCategorySettings,
     canNotifications,
     canReports,
     canSlaSettings,
@@ -161,7 +170,9 @@ export function Layout() {
           onClick={() => setFeaturesOpen((open) => !open)}
         >
           Recursos desta versão
-          <span aria-hidden>{featuresOpen ? '▾' : '▸'}</span>
+          <span className={styles.profileAccordionIcon} aria-hidden>
+            {featuresOpen ? <ChevronDownIcon size={14} /> : <ChevronRightIcon size={14} />}
+          </span>
         </button>
         {featuresOpen && (
           <ul className={styles.profileFeaturesList}>
@@ -176,6 +187,7 @@ export function Layout() {
       </div>
 
       <button type="button" className={styles.profileLogout} onClick={handleLogout}>
+        <LogOutIcon size={16} />
         Sair da conta
       </button>
     </div>
@@ -196,13 +208,15 @@ export function Layout() {
         className={`${styles.sidebar} ${mobileNavOpen ? styles.sidebarOpen : ''}`}
         aria-hidden={isMobile && !mobileNavOpen ? true : undefined}
       >
-        <div className={styles.brand}>
-          <span className={styles.brandIcon}>GC</span>
-          <div>
-            <strong>Gestão Chamados</strong>
-            <small>Sistema corporativo</small>
+        <NavLink to="/" className={styles.brandLink} onClick={() => setMobileNavOpen(false)}>
+          <div className={styles.brand}>
+            <span className={styles.brandIcon}>GC</span>
+            <div>
+              <strong>Gestão Chamados</strong>
+              <small>Sistema corporativo</small>
+            </div>
           </div>
-        </div>
+        </NavLink>
 
         <nav className={styles.nav} aria-label="Principal">
           <NavLink
@@ -256,6 +270,15 @@ export function Layout() {
               Configuração SLA
             </NavLink>
           )}
+          {canCategorySettings && (
+            <NavLink
+              to="/settings/categories"
+              className={({ isActive }) => (isActive ? styles.active : undefined)}
+              onClick={() => setMobileNavOpen(false)}
+            >
+              Categorias
+            </NavLink>
+          )}
           {canLgpd && (
             <NavLink
               to="/lgpd"
@@ -287,7 +310,7 @@ export function Layout() {
                 )}
               </span>
               <span className={styles.profileChevron} aria-hidden>
-                {profileOpen ? '▾' : '▴'}
+                {profileOpen ? <ChevronDownIcon size={14} /> : <ChevronUpIcon size={14} />}
               </span>
             </button>
             {profileOpen && profileBody}
@@ -306,7 +329,7 @@ export function Layout() {
                 aria-expanded={mobileNavOpen}
                 onClick={() => setMobileNavOpen((open) => !open)}
               >
-                ☰
+                <MenuIcon size={20} />
               </button>
             )}
             <h1 className={styles.pageTitle}>Gestão de Chamados</h1>
@@ -357,7 +380,7 @@ export function Layout() {
             aria-label="Fechar perfil"
             onClick={() => setProfileOpen(false)}
           >
-            ✕
+            <XIcon size={18} />
           </button>
           <div className={styles.profileSheetHeader}>
             <span className={styles.avatar}>{initial}</span>

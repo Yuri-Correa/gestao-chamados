@@ -27,11 +27,32 @@ export type TicketStatus =
 export type TicketPriority = 'Low' | 'Medium' | 'High' | 'Critical'
 export type TicketCategory = 'Access' | 'System' | 'Infrastructure' | 'General'
 
+export interface TicketCategoryTreeItem {
+  id: string
+  name: string
+  defaultPriority: TicketPriority
+  sortOrder: number
+  children: TicketCategoryTreeItem[]
+}
+
+export interface TicketCategoryAdminItem {
+  id: string
+  name: string
+  defaultPriority: TicketPriority
+  parentId?: string | null
+  parentName?: string | null
+  sortOrder: number
+  isActive: boolean
+}
+
 export interface TicketSummary {
   id: string
   number: number
   title: string
   category: TicketCategory
+  categoryItemId?: string | null
+  categoryName?: string
+  subCategoryName?: string | null
   priority: TicketPriority
   status: TicketStatus
   requesterName: string
@@ -59,6 +80,7 @@ export interface TicketDetail extends TicketSummary {
   description: string
   requesterId?: string
   assigneeId?: string | null
+  closedAt?: string
   comments: TicketComment[]
   attachments: TicketAttachment[]
 }
@@ -95,12 +117,28 @@ export interface CreateUserPayload {
   demoScenario: DemoScenario
 }
 
+export interface CreateTicketCategoryPayload {
+  name: string
+  defaultPriority: TicketPriority
+  parentId?: string | null
+  sortOrder: number
+}
+
+export interface UpdateTicketCategoryPayload {
+  name: string
+  defaultPriority: TicketPriority
+  parentId?: string | null
+  sortOrder: number
+  isActive: boolean
+}
+
 export interface UpdateUserPayload {
   name: string
   email: string
   role: UserRole
   demoScenario: DemoScenario
   reactivate: boolean
+  currentPassword: string
 }
 
 export interface SlaSetting {

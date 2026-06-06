@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { api } from '../api/client'
+import { SaveIcon } from '../components/icons/Icons'
 import { useAuth } from '../context/AuthContext'
 import type { SlaSetting, TicketPriority } from '../types'
 import { ticketPriorityLabels } from '../utils/labels'
@@ -123,6 +124,7 @@ export function SettingsSlaPage() {
 
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={saving}>
+            <SaveIcon size={16} />
             {saving ? 'Salvando...' : 'Salvar configurações'}
           </button>
         </div>

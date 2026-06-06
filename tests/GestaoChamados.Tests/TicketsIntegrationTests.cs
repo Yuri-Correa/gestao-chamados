@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using GestaoChamados.Infrastructure.Seed;
+using GestaoChamados.Infrastructure.Services;
 
 namespace GestaoChamados.Tests;
 
@@ -21,7 +22,7 @@ public class TicketsIntegrationTests : IClassFixture<GestaoChamadosWebApplicatio
         {
             title = "Teste integração",
             description = "Chamado criado pelo teste",
-            category = "General",
+            categoryItemId = TicketCategoryService.GeneralRootId,
             priority = "Medium"
         });
         create.EnsureSuccessStatusCode();
@@ -46,6 +47,29 @@ public class TicketsIntegrationTests : IClassFixture<GestaoChamadosWebApplicatio
         Assert.All(tickets, t => Assert.Equal("System", t.Category));
     }
 
+    [Fact]
+    public async Task Public_create_does_not_require_auth()
+    {
+        _client.DefaultRequestHeaders.Authorization = null;
+        var email = $"public.{Guid.NewGuid():N}@example.com";
+
+        var response = await _client.PostAsJsonAsync("/api/v1/tickets/public", new
+        {
+            title = "Chamado portal",
+            description = "Abertura externa",
+            categoryItemId = TicketCategoryService.GeneralRootId,
+            priority = "Low",
+            contactName = "Cliente Portal",
+            contactEmail = email,
+            contactPhone = "11988887777"
+        });
+
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<PublicTicketPayload>();
+        Assert.NotNull(body);
+        Assert.True(body!.Number > 0);
+    }
+
     private async Task<string> LoginAsync(string email)
     {
         var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new
@@ -60,4 +84,5 @@ public class TicketsIntegrationTests : IClassFixture<GestaoChamadosWebApplicatio
 
     private sealed record LoginPayload(string Token);
     private sealed record TicketPayload(string Title, string Category);
+    private sealed record PublicTicketPayload(int Number, Guid Id, string Message);
 }

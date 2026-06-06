@@ -129,6 +129,9 @@ namespace GestaoChamados.Infrastructure.Migrations
                     b.Property<int>("Category")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("CategoryItemId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("ClosedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -164,6 +167,8 @@ namespace GestaoChamados.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AssigneeId");
+
+                    b.HasIndex("CategoryItemId");
 
                     b.HasIndex("Number")
                         .IsUnique();
@@ -210,6 +215,36 @@ namespace GestaoChamados.Infrastructure.Migrations
                     b.HasIndex("UploadedById");
 
                     b.ToTable("TicketAttachments");
+                });
+
+            modelBuilder.Entity("GestaoChamados.Domain.Entities.TicketCategoryDefinition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("DefaultPriority")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentId", "SortOrder");
+
+                    b.ToTable("TicketCategoryDefinitions");
                 });
 
             modelBuilder.Entity("GestaoChamados.Domain.Entities.TicketComment", b =>
@@ -357,6 +392,11 @@ namespace GestaoChamados.Infrastructure.Migrations
                         .WithMany("AssignedTickets")
                         .HasForeignKey("AssigneeId");
 
+                    b.HasOne("GestaoChamados.Domain.Entities.TicketCategoryDefinition", "CategoryItem")
+                        .WithMany()
+                        .HasForeignKey("CategoryItemId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("GestaoChamados.Domain.Entities.User", "Requester")
                         .WithMany("RequestedTickets")
                         .HasForeignKey("RequesterId")
@@ -364,6 +404,8 @@ namespace GestaoChamados.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Assignee");
+
+                    b.Navigation("CategoryItem");
 
                     b.Navigation("Requester");
                 });
@@ -385,6 +427,16 @@ namespace GestaoChamados.Infrastructure.Migrations
                     b.Navigation("Ticket");
 
                     b.Navigation("UploadedBy");
+                });
+
+            modelBuilder.Entity("GestaoChamados.Domain.Entities.TicketCategoryDefinition", b =>
+                {
+                    b.HasOne("GestaoChamados.Domain.Entities.TicketCategoryDefinition", "Parent")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Parent");
                 });
 
             modelBuilder.Entity("GestaoChamados.Domain.Entities.TicketComment", b =>
@@ -432,6 +484,11 @@ namespace GestaoChamados.Infrastructure.Migrations
                     b.Navigation("Comments");
 
                     b.Navigation("History");
+                });
+
+            modelBuilder.Entity("GestaoChamados.Domain.Entities.TicketCategoryDefinition", b =>
+                {
+                    b.Navigation("Children");
                 });
 
             modelBuilder.Entity("GestaoChamados.Domain.Entities.User", b =>

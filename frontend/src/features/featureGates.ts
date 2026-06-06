@@ -16,7 +16,7 @@ export function getFeatureFlags(scenario: DemoScenario): FeatureFlags {
     case 'Essential':
       return {
         notifications: false,
-        attachments: false,
+        attachments: true,
         slaOverdueBadges: false,
         reports: false,
         roleDashboards: false,
@@ -27,7 +27,7 @@ export function getFeatureFlags(scenario: DemoScenario): FeatureFlags {
     case 'Recommended':
       return {
         notifications: true,
-        attachments: false,
+        attachments: true,
         slaOverdueBadges: false,
         reports: true,
         roleDashboards: true,
@@ -55,6 +55,10 @@ export function canAccessAdminUsers(role: UserRole): boolean {
 
 export function canAccessSlaSettings(role: UserRole, flags: FeatureFlags): boolean {
   return role === 'Admin' && flags.slaConfig
+}
+
+export function canAccessCategorySettings(role: UserRole): boolean {
+  return role === 'Admin'
 }
 
 export function canAccessLgpd(flags: FeatureFlags): boolean {

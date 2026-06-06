@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
+import { LockIcon } from '../components/icons/Icons'
 import { ThemeToggle } from '../components/ThemeToggle/ThemeToggle'
 import styles from './LoginPage.module.css'
 
@@ -37,7 +38,8 @@ export function ResetPasswordPage() {
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
         </label>
         <button type="submit" className="btn btn-primary" disabled={!token}>
-          Salvar
+          <LockIcon size={16} />
+          Definir senha
         </button>
         <Link to="/login" className={styles.back}>
           Ir para login

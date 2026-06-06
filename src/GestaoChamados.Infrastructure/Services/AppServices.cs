@@ -78,18 +78,26 @@ public class AuthService(AppDbContext db, IConfiguration config, ILogger<AuthSer
         user.ConsentGiven);
 }
 
-public class TicketService(AppDbContext db, SlaService sla, NotificationService notifications)
+public class TicketService(
+    AppDbContext db,
+    SlaService sla,
+    NotificationService notifications,
+    EmailService email,
+    TicketCategoryService categories)
 {
     public async Task<IReadOnlyList<TicketListItemDto>> ListAsync(
         UserClaims user,
         string? search,
         TicketCategory? category,
+        Guid? categoryItemId,
         TicketStatus? status,
         CancellationToken ct = default)
     {
         var query = db.Tickets
             .Include(t => t.Requester)
             .Include(t => t.Assignee)
+            .Include(t => t.CategoryItem)
+            .ThenInclude(c => c!.Parent)
             .AsQueryable();
 
         query = user.Role switch
@@ -110,6 +118,9 @@ public class TicketService(AppDbContext db, SlaService sla, NotificationService 
         if (category.HasValue)
             query = query.Where(t => t.Category == category.Value);
 
+        if (categoryItemId.HasValue)
+            query = query.Where(t => t.CategoryItemId == categoryItemId.Value);
+
         if (status.HasValue)
             query = query.Where(t => t.Status == status.Value);
 
@@ -125,6 +136,8 @@ public class TicketService(AppDbContext db, SlaService sla, NotificationService 
         var ticket = await db.Tickets
             .Include(t => t.Requester)
             .Include(t => t.Assignee)
+            .Include(t => t.CategoryItem)
+            .ThenInclude(c => c!.Parent)
             .Include(t => t.Comments).ThenInclude(c => c.Author)
             .Include(t => t.History).ThenInclude(h => h.User)
             .Include(t => t.Attachments)
@@ -139,15 +152,21 @@ public class TicketService(AppDbContext db, SlaService sla, NotificationService 
 
     public async Task<TicketDetailDto> CreateAsync(CreateTicketRequest req, UserClaims user, FeatureSet features, CancellationToken ct = default)
     {
+        var (categoryItem, legacyCategory) = await categories.ResolveLeafAndLegacyCategoryAsync(req.CategoryItemId, ct);
+        if (categoryItem is null)
+            throw new InvalidOperationException("Categoria inválida.");
+
         var number = (await db.Tickets.MaxAsync(t => (int?)t.Number, ct) ?? 1000) + 1;
+        var priority = req.Priority ?? categoryItem.DefaultPriority;
         var ticket = new Ticket
         {
             Id = Guid.NewGuid(),
             Number = number,
             Title = req.Title,
             Description = req.Description,
-            Category = req.Category,
-            Priority = req.Priority,
+            Category = legacyCategory,
+            CategoryItemId = categoryItem.Id,
+            Priority = priority,
             Status = TicketStatus.Open,
             RequesterId = user.Id,
             OpenedAt = DateTime.UtcNow
@@ -169,18 +188,111 @@ public class TicketService(AppDbContext db, SlaService sla, NotificationService 
         return (await GetAsync(ticket.Id, user, features, ct))!;
     }
 
+    public async Task<(PublicTicketCreatedResponse? Result, string? Error)> CreatePublicAsync(
+        PublicCreateTicketRequest req,
+        CancellationToken ct = default)
+    {
+        var contactEmail = req.ContactEmail.Trim().ToLowerInvariant();
+        var contactName = req.ContactName.Trim();
+
+        if (string.IsNullOrWhiteSpace(contactName))
+            return (null, "Informe o nome para contato.");
+        if (string.IsNullOrWhiteSpace(contactEmail) || !contactEmail.Contains('@'))
+            return (null, "Informe um e-mail válido.");
+        if (string.IsNullOrWhiteSpace(req.Title.Trim()))
+            return (null, "Informe o título do chamado.");
+        if (string.IsNullOrWhiteSpace(req.Description.Trim()))
+            return (null, "Informe a descrição do chamado.");
+
+        var (categoryItem, legacyCategory) = await categories.ResolveLeafAndLegacyCategoryAsync(req.CategoryItemId, ct);
+        if (categoryItem is null)
+            return (null, "Categoria inválida.");
+
+        var requester = await db.Users.IgnoreQueryFilters().FirstOrDefaultAsync(u => u.Email == contactEmail, ct);
+        if (requester is null)
+        {
+            requester = new User
+            {
+                Id = Guid.NewGuid(),
+                Name = contactName,
+                Email = contactEmail,
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString("N")),
+                Role = UserRole.Requester,
+                DemoScenario = DemoScenario.Complete,
+                ConsentGiven = true
+            };
+            db.Users.Add(requester);
+        }
+        else if (requester.IsDeleted)
+        {
+            return (null, "Não foi possível registrar o chamado para este e-mail. Entre em contato com o suporte.");
+        }
+        else if (!string.Equals(requester.Name, contactName, StringComparison.OrdinalIgnoreCase))
+        {
+            requester.Name = contactName;
+        }
+
+        var description = req.Description.Trim();
+        if (!string.IsNullOrWhiteSpace(req.ContactPhone))
+        {
+            description += $"\n\n---\nContato: {contactName} | {contactEmail} | {req.ContactPhone.Trim()}";
+        }
+
+        var number = (await db.Tickets.MaxAsync(t => (int?)t.Number, ct) ?? 1000) + 1;
+        var priority = req.Priority ?? categoryItem.DefaultPriority;
+        var ticket = new Ticket
+        {
+            Id = Guid.NewGuid(),
+            Number = number,
+            Title = req.Title.Trim(),
+            Description = description,
+            Category = legacyCategory,
+            CategoryItemId = categoryItem.Id,
+            Priority = priority,
+            Status = TicketStatus.Open,
+            RequesterId = requester.Id,
+            OpenedAt = DateTime.UtcNow
+        };
+
+        db.Tickets.Add(ticket);
+        db.TicketHistories.Add(new TicketHistory
+        {
+            Id = Guid.NewGuid(),
+            TicketId = ticket.Id,
+            UserId = requester.Id,
+            Action = "created_public",
+            NewValue = ticket.Title
+        });
+
+        await db.SaveChangesAsync(ct);
+        await notifications.NotifyTicketEventAsync(ticket.Id, "Chamado aberto (portal)", $"#{ticket.Number} {ticket.Title}", ct);
+        await SendTicketOpenedConfirmationAsync(contactEmail, ticket, ct);
+
+        return (new PublicTicketCreatedResponse(
+            ticket.Number,
+            ticket.Id,
+            $"Chamado #{ticket.Number} registrado com sucesso."), null);
+    }
+
     public async Task<TicketDetailDto?> UpdateAsync(Guid id, UpdateTicketRequest req, UserClaims user, FeatureSet features, CancellationToken ct = default)
     {
         var ticket = await db.Tickets.Include(t => t.Requester).Include(t => t.Assignee).FirstOrDefaultAsync(t => t.Id == id, ct);
         if (ticket is null || !CanModify(ticket, user))
             return null;
 
+        var (categoryItem, legacyCategory) = await categories.ResolveLeafAndLegacyCategoryAsync(req.CategoryItemId, ct);
+        if (categoryItem is null)
+            return null;
+
+        var previousStatus = ticket.Status;
+
         TrackChange(ticket, user.Id, "title", ticket.Title, req.Title);
         TrackChange(ticket, user.Id, "status", ticket.Status.ToString(), req.Status.ToString());
 
         ticket.Title = req.Title;
         ticket.Description = req.Description;
-        ticket.Category = req.Category;
+        ticket.CategoryItemId = categoryItem.Id;
+        ticket.Category = legacyCategory;
         ticket.Priority = req.Priority;
         ticket.Status = req.Status;
 
@@ -205,8 +317,32 @@ public class TicketService(AppDbContext db, SlaService sla, NotificationService 
         await db.SaveChangesAsync(ct);
         await notifications.NotifyTicketEventAsync(ticket.Id, "Status alterado", $"#{ticket.Number} → {req.Status}", ct);
 
+        if (previousStatus != req.Status && ticket.Requester?.Email is { Length: > 0 } requesterEmail)
+            await SendTicketStatusConfirmationAsync(requesterEmail, ticket, previousStatus, req.Status, ct);
+
         return await GetAsync(id, user, features, ct);
     }
+
+    /// <summary>Produção: envio SMTP ao solicitante. Demo: log via EmailService; UI usa alert nativo.</summary>
+    private Task SendTicketOpenedConfirmationAsync(string toEmail, Ticket ticket, CancellationToken ct) =>
+        email.SendAsync(
+            toEmail,
+            $"Confirmação — Chamado #{ticket.Number}",
+            $"Olá,\n\nSeu chamado \"{ticket.Title}\" (#{ticket.Number}) foi registrado com sucesso.\n\nEquipe Gestão de Chamados",
+            ct);
+
+    /// <summary>Produção: notificar solicitante sobre mudança de status. Demo: log via EmailService.</summary>
+    private Task SendTicketStatusConfirmationAsync(
+        string toEmail,
+        Ticket ticket,
+        TicketStatus from,
+        TicketStatus to,
+        CancellationToken ct) =>
+        email.SendAsync(
+            toEmail,
+            $"Atualização — Chamado #{ticket.Number}",
+            $"O chamado \"{ticket.Title}\" (#{ticket.Number}) teve o status alterado de {from} para {to}.",
+            ct);
 
     private static bool CanAccess(Ticket t, UserClaims user) => user.Role switch
     {
@@ -239,11 +375,28 @@ public class TicketService(AppDbContext db, SlaService sla, NotificationService 
     }
 
     private static TicketListItemDto MapList(Ticket t) => new(
-        t.Id, t.Number, t.Title, t.Category, t.Priority, t.Status,
+        t.Id,
+        t.Number,
+        t.Title,
+        t.Category,
+        t.CategoryItemId,
+        t.CategoryItem?.Parent?.Name ?? t.CategoryItem?.Name ?? t.Category.ToString(),
+        t.CategoryItem?.Parent is not null ? t.CategoryItem.Name : null,
+        t.Priority,
+        t.Status,
         t.Requester.Name, t.Assignee?.Name, t.OpenedAt, t.IsOverdue);
 
     private static TicketDetailDto MapDetail(Ticket t, FeatureSet features) => new(
-        t.Id, t.Number, t.Title, t.Description, t.Category, t.Priority, t.Status,
+        t.Id,
+        t.Number,
+        t.Title,
+        t.Description,
+        t.Category,
+        t.CategoryItemId,
+        t.CategoryItem?.Parent?.Name ?? t.CategoryItem?.Name ?? t.Category.ToString(),
+        t.CategoryItem?.Parent is not null ? t.CategoryItem.Name : null,
+        t.Priority,
+        t.Status,
         t.RequesterId, t.Requester.Name, t.AssigneeId, t.Assignee?.Name,
         t.OpenedAt, t.ClosedAt,
         features.SlaOverdue && t.IsOverdue,
@@ -346,7 +499,10 @@ public class DashboardService(AppDbContext db, SlaService sla)
 {
     public async Task<DashboardDto> GetAsync(UserClaims user, FeatureSet features, CancellationToken ct)
     {
-        var query = db.Tickets.AsQueryable();
+        var query = db.Tickets
+            .Include(t => t.CategoryItem)
+            .ThenInclude(c => c!.Parent)
+            .AsQueryable();
         query = user.Role switch
         {
             UserRole.Requester => query.Where(t => t.RequesterId == user.Id),
@@ -370,7 +526,8 @@ public class DashboardService(AppDbContext db, SlaService sla)
                 (t.ClosedAt ?? t.ResolvedAt) >= monthStart),
             features.SlaOverdue ? tickets.Count(t => t.IsOverdue) : 0,
             tickets.Count(t => t.Status == TicketStatus.WaitingClient),
-            tickets.GroupBy(t => t.Category.ToString()).ToDictionary(g => g.Key, g => g.Count()),
+            tickets.GroupBy(t => t.CategoryItem?.Parent?.Name ?? t.CategoryItem?.Name ?? t.Category.ToString())
+                .ToDictionary(g => g.Key, g => g.Count()),
             tickets.GroupBy(t => t.Priority.ToString()).ToDictionary(g => g.Key, g => g.Count()),
             tickets.GroupBy(t => t.Status.ToString()).ToDictionary(g => g.Key, g => g.Count()));
     }

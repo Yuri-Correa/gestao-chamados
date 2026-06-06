@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
+import { EnvelopeIcon } from '../components/icons/Icons'
 import { ThemeToggle } from '../components/ThemeToggle/ThemeToggle'
 import styles from './LoginPage.module.css'
 
@@ -36,7 +37,8 @@ export function ForgotPasswordPage() {
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </label>
         <button type="submit" className="btn btn-primary">
-          Enviar link (demo)
+          <EnvelopeIcon size={16} />
+          Enviar instruções
         </button>
         <Link to="/login" className={styles.back}>
           Voltar ao login

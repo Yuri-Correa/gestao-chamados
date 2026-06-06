@@ -70,6 +70,7 @@ builder.Services.AddScoped<EmailService>();
 builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<UserAdminService>();
 builder.Services.AddScoped<ReportService>();
+builder.Services.AddScoped<TicketCategoryService>();
 
 var jwtKey = builder.Configuration["Jwt:Key"] ?? "gestao-chamados-dev-key-min-32-chars!!";
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
