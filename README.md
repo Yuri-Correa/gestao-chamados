@@ -2,6 +2,13 @@
 
 Sistema web de abertura e gerenciamento de chamados técnicos — **versão Completa** para portfólio/demo, com **10 usuários demo** que simulam três cenários comerciais (Essencial, Recomendado e Completo) via feature flags de visibilidade e permissões.
 
+> **Multi-repo (recomendado):** o projeto foi dividido em repositórios especializados:
+> - [gestao-chamados-api](https://github.com/Yuri-Correa/gestao-chamados-api) — backend .NET
+> - [gestao-chamados-web](https://github.com/Yuri-Correa/gestao-chamados-web) — frontend React
+> - [gestao-chamados-infra](https://github.com/Yuri-Correa/gestao-chamados-infra) — Docker Compose e docs
+>
+> Este repositório (**monorepo legado**) mantém o histórico completo; novos clones devem preferir os três repos acima.
+
 **Repositório:** https://github.com/Yuri-Correa/gestao-chamados
 
 ---
